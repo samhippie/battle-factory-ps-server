@@ -275,6 +275,62 @@ describe('Battle Factory', () => {
 		});
 	});
 
+	describe('worker host', () => {
+		it('should run a challenge and a battle through messages', async () => {
+			const { createFactoryHost } = require('../../dist/factory/worker');
+			const responses = [];
+			let playerAI = null;
+			let host = null;
+			const ended = new Promise((resolve, reject) => {
+				host = createFactoryHost(response => {
+					responses.push(response);
+					if (response.type === 'battleStart') {
+						playerAI = createFactoryAI('singles', 'p1', {
+							difficulty: 2, foeTeam: response.setup.trainer.team, seed: [1, 2, 3, 4],
+						});
+					} else if (response.type === 'battle') {
+						const lines = response.chunk.split('\n');
+						playerAI.receiveLog(lines);
+						for (const line of lines) {
+							if (!line.startsWith('|request|')) continue;
+							const choice = playerAI.chooseForRequest(JSON.parse(line.slice(9)));
+							if (choice) host.receive({ type: 'choose', choice });
+						}
+					} else if (response.type === 'state' && responses.some(r => r.type === 'battleEnd')) {
+						resolve(response);
+					} else if (response.type === 'log') {
+						reject(new Error(response.message));
+					}
+				}, { aiDelay: [0, 0] });
+			});
+			const lastState = () => responses.filter(r => r.type === 'state').pop();
+
+			host.receive({ type: 'init', save: null, player: { name: 'Tester', avatar: 'lucas' } });
+			assert.equal(lastState().save.run, null);
+			host.receive({ type: 'action', action: 'start', args: ['singles'] });
+			assert.equal(lastState().save.run.phase, 'rent');
+			host.receive({ type: 'action', action: 'confirmTeam', args: [] });
+			assert(lastState().error.includes('Pick 3'));
+			host.receive({ type: 'action', action: 'nonsense', args: [] });
+			assert(lastState().error.includes('Unknown action'));
+			for (const i of [0, 1, 2]) host.receive({ type: 'action', action: 'toggleRental', args: [i] });
+			host.receive({ type: 'action', action: 'confirmTeam', args: [] });
+			assert.equal(lastState().save.run.phase, 'prep');
+			host.receive({ type: 'action', action: 'startBattle', args: [] });
+			assert.equal(lastState().save.run.phase, 'battle');
+			assert.equal(responses[responses.length - 1].type, 'battleStart');
+
+			const final = await ended;
+			const won = responses.find(r => r.type === 'battleEnd').won;
+			assert.equal(final.save.run.phase, won ? 'swap' : 'over');
+			assert(responses.some(r => r.type === 'battle' && r.chunk.includes('|player|p1|Tester|lucas')));
+
+			// a reload mid-battle comes back to prep
+			host.receive({ type: 'init', save: { ...final.save, run: { ...final.save.run, phase: 'battle' } }, player: { name: 'Tester', avatar: '' } });
+			assert.equal(lastState().save.run.phase, 'prep');
+		});
+	});
+
 	describe('trainer AI', () => {
 		/** Play a full battle between two factory AIs; returns the winner, any errors, and every choice made */
 		async function playBattle(p1team, p2team, options = {}) {
