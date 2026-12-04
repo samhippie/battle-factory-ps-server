@@ -51,21 +51,6 @@ describe('Symbiosis', () => {
 		assert.equal(battle.p1.active[1].item, '');
 	});
 
-	it('should trigger on an ally losing their Eject Button in Generation 6', () => {
-		battle = common.gen(6).createBattle({ gameType: 'doubles' }, [[
-			{ species: 'oranguru', ability: 'symbiosis', item: 'leftovers', moves: ['sleeptalk'] },
-			{ species: 'wynaut', item: 'ejectbutton', moves: ['sleeptalk'] },
-			{ species: 'corphish', moves: ['sleeptalk'] },
-		], [
-			{ species: 'wynaut', moves: ['tackle'] },
-			{ species: 'wynaut', moves: ['sleeptalk'] },
-		]]);
-		battle.makeChoices('auto', 'move tackle 2, move sleeptalk');
-
-		assert.equal(battle.p1.active[0].item, '');
-		assert.equal(battle.p1.active[1].item, 'leftovers');
-	});
-
 	it.skip(`should not trigger on an ally using their Eject Pack`, () => {
 		battle = common.createBattle({ gameType: 'doubles' }, [[
 			{ species: 'oranguru', ability: 'symbiosis', item: 'leftovers', moves: ['sleeptalk'] },

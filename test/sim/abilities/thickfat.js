@@ -24,17 +24,6 @@ describe('Thick Fat', () => {
 		assert.bounded(miltank.maxhp - miltank.hp, damageRange);
 	});
 
-	it(`should halve damage from Fire- or Ice-type attacks in past generations, even when holding a type-boosting item`, () => {
-		battle = common.gen(3).createBattle([[
-			{ species: 'Miltank', ability: 'thickfat', moves: ['recover'] },
-		], [
-			{ species: 'Wynaut', item: 'nevermeltice', moves: ['icebeam'] },
-		]]);
-		const miltank = battle.p1.active[0];
-		battle.makeChoices();
-		assert.bounded(miltank.maxhp - miltank.hp, [18, 22]);
-	});
-
 	it(`should be suppressed by Mold Breaker`, () => {
 		battle = common.createBattle([[
 			{ species: 'Miltank', ability: 'thickfat', item: 'lumberry', moves: ['luckychant', 'recover'] },

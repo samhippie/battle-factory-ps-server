@@ -55,14 +55,4 @@ describe('Rapid Spin', () => {
 		battle.makeChoices();
 		assert(battle.p2.sideConditions['stealthrock']);
 	});
-
-	it(`should remove hazards if the user has Sheer Force [Gen 7]`, () => {
-		battle = common.gen(7).createBattle([[
-			{ species: 'Cobalion', moves: ['stealthrock'] },
-		], [
-			{ species: 'Armaldo', ability: 'sheerforce', moves: ['rapidspin'] },
-		]]);
-		battle.makeChoices();
-		assert.false(battle.p2.sideConditions['stealthrock']);
-	});
 });

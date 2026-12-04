@@ -40,20 +40,6 @@ describe('Weather damage calculation', () => {
 		assert.equal(basePower, move.basePower);
 	});
 
-	it('should make Hail/Sandstorm damage some pokemon but not others', () => {
-		battle = common.gen(8).createBattle([[
-			{ species: 'Abomasnow', ability: 'snowwarning', moves: ['protect'] },
-		], [
-			{ species: 'Sandslash', ability: 'sandveil', moves: ['protect'] },
-		]]);
-		battle.randomizer = dmg => dmg; // max damage
-		battle.makeChoices('move protect', 'move protect');
-		const p1active = battle.p1.active[0];
-		const p2active = battle.p2.active[0];
-		assert.equal(p1active.hp, p1active.maxhp);
-		assert.notEqual(p2active.hp, p2active.maxhp);
-	});
-
 	it(`should wear off on the final turn before weather effects are applied`, () => {
 		battle = common.createBattle([[
 			{ species: 'Tyranitar', ability: 'sandstream', moves: ['sleeptalk'] },

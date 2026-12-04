@@ -40,19 +40,4 @@ describe(`Court Change`, () => {
 		assert(!!battle.p1.sideConditions['stickyweb']);
 		assert.statStage(battle.p1.active[0], 'atk', 2);
 	});
-
-	it(`[Gen 8] should not allow Sticky Web to trigger Defiant when set by the Defiant user's team`, () => {
-		battle = common.gen(8).createBattle([[
-			{ species: 'cinderace', moves: ['courtchange', 'stickyweb', 'sleeptalk'] },
-			{ species: 'pawniard', ability: 'defiant', moves: ['sleeptalk'] },
-		], [
-			{ species: 'wynaut', moves: ['sleeptalk'] },
-		]]);
-		battle.makeChoices('move stickyweb', 'auto');
-		battle.makeChoices('move courtchange', 'auto');
-		battle.makeChoices('switch 2', 'auto');
-
-		assert(!!battle.p1.sideConditions['stickyweb']);
-		assert.statStage(battle.p1.active[0], 'atk', 0);
-	});
 });

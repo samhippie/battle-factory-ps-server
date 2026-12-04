@@ -189,22 +189,4 @@ describe('Stomping Tantrum', () => {
 		battle.makeChoices('move healpulse -2, move pollenpuff -1', 'auto');
 		battle.makeChoices('move stompingtantrum 1, move stompingtantrum 1', 'auto');
 	});
-
-	it(`should cause Gravity-negated moves to double in BP, even Z-moves`, () => {
-		battle = common.gen(7).createBattle([[
-			{ species: "Magikarp", item: 'normaliumz', moves: ['splash', 'stompingtantrum'] },
-		], [
-			{ species: "Accelgor", moves: ['gravity'] },
-		]]);
-
-		battle.onEvent('BasePower', battle.format, (basePower, pokemon, target, move) => {
-			if (move.id === 'stompingtantrum') assert.equal(basePower, 150);
-		});
-
-		battle.makeChoices('move splash', 'move gravity');
-		battle.makeChoices('move stomping tantrum', 'move gravity');
-
-		battle.makeChoices('move splash zmove', 'move gravity');
-		battle.makeChoices('move stomping tantrum', 'move gravity');
-	});
 });

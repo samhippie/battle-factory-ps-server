@@ -28,21 +28,6 @@ describe('Electric Terrain', () => {
 		assert(battle.field.isTerrain(''));
 	});
 
-	it('should increase the base power of Electric-type attacks used by grounded Pokemon', () => {
-		battle = common.gen(7).createBattle([[
-			{ species: "Jolteon", ability: 'voltabsorb', moves: ['electricterrain'] },
-		], [
-			{ species: "Thundurus", ability: 'defiant', moves: ['thunderwave'] },
-		]]);
-		battle.makeChoices('move electricterrain', 'move thunderwave');
-		let basePower;
-		const move = Dex.moves.get('thunderbolt');
-		basePower = battle.runEvent('BasePower', battle.p1.active[0], battle.p2.active[0], move, move.basePower, true);
-		assert.equal(basePower, battle.modify(move.basePower, 1.5));
-		basePower = battle.runEvent('BasePower', battle.p2.active[0], battle.p1.active[0], move, move.basePower, true);
-		assert.equal(basePower, move.basePower);
-	});
-
 	it('should prevent moves from putting grounded Pokemon to sleep', () => {
 		battle = common.createBattle([[
 			{ species: "Jolteon", ability: 'voltabsorb', moves: ['electricterrain', 'spore'] },

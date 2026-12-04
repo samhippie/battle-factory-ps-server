@@ -107,19 +107,4 @@ describe('Roost - DPP', () => {
 	afterEach(() => {
 		battle.destroy();
 	});
-
-	it('should treat a pure Flying pokémon as `???` type', () => {
-		battle = common.gen(4).createBattle([[
-			{ species: "Arceus-Flying", item: 'skyplate', ability: 'multitype', moves: ['roost'] },
-		], [
-			{ species: "Gastly", item: 'laggingtail', ability: 'levitate', moves: ['astonish', 'earthpower'] },
-		]]);
-
-		battle.makeChoices('move roost', 'move astonish');
-		battle.makeChoices('move roost', 'move astonish');
-		assert.notEqual(battle.p1.active[0].hp, battle.p1.active[0].maxhp); // Affected by Astonish
-
-		battle.makeChoices('move roost', 'move earthpower');
-		assert.notEqual(battle.p1.active[0].hp, battle.p1.active[0].maxhp); // Affected by Earth Power
-	});
 });

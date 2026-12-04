@@ -55,17 +55,6 @@ describe('Flower Gift', () => {
 		assert.equal(battle.p1.active[1].getStat('spd'), battle.modify(baseSpd, 1.5));
 	});
 
-	it(`should not trigger if the Pokemon was KOed`, () => {
-		// TODO: Is this interaction possible in Gen 9?
-		battle = common.gen(8).createBattle([[
-			{ species: 'Cherrim', ability: 'flowergift', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Heatran', moves: ['blastburn'] },
-		]]);
-		battle.makeChoices('auto', 'move blastburn dynamax');
-		assert.false.log(battle, '|-formechange');
-	});
-
 	it(`should not trigger if dragged in by a Mold Breaker Pokemon`, () => {
 		battle = common.createBattle([[
 			{ species: 'Torkoal', ability: 'drought', moves: ['sleeptalk'] },

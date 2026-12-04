@@ -30,14 +30,11 @@
         "./data/*",
         "./data/text/**/*",
         "./data/random-battles/**/*",
-        "./data/mods/*/*",
         "./dev-tools/*.ts",
         "./lib/*.ts",
         "./server/**/*.ts",
         "./server/**/*.tsx",
         "./sim/**/*",
-        "./tools/set-import/*.ts",
-        "./tools/modlog/*.ts",
         "./translations/**/*.ts",
     ]
 }

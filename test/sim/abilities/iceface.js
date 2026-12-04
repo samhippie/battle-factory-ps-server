@@ -44,21 +44,6 @@ describe('Ice Face', () => {
 		assert.species(transformedEiscue, 'Eiscue-Noice', `Transformed Eiscue should not have changed to Eiscue after hail was set`);
 	});
 
-	it(`should not trigger if the Pokemon was KOed by Max Hailstorm`, () => {
-		battle = common.gen(8).createBattle([[
-			{ species: 'Eiscue', level: 1, ability: 'iceface', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Weavile', moves: ['icepunch'] },
-		]]);
-		battle.makeChoices();
-		battle.makeChoices('auto', 'move icepunch dynamax');
-		const activate = '|-activate';
-		const battleLog = battle.log.join('\n');
-		const firstIndex = battleLog.indexOf(activate);
-		const hasMultipleActivates = (firstIndex !== -1) && (firstIndex !== battleLog.lastIndexOf(activate));
-		assert.false(hasMultipleActivates, "Ice Face should not trigger when being KOed. Only one |-activate| should exist in this test.");
-	});
-
 	it(`should reform Ice Face on switchin after all entrance Abilities occur`, () => {
 		battle = common.createBattle([[
 			{ species: 'Eiscue', ability: 'iceface', moves: ['sleeptalk'] },

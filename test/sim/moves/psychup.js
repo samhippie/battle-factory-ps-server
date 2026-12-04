@@ -56,28 +56,3 @@ describe('Psych Up', () => {
 		assert.statStage(palkia, 'atk', -2, "A pokemon should copy the target's negative stat changes when using Psych Up.");
 	});
 });
-
-describe('Psych Up [Gen 5]', () => {
-	afterEach(() => {
-		battle.destroy();
-	});
-
-	it('should not copy the opponent\'s crit ratio', () => {
-		battle = common.gen(5).createBattle({ gameType: 'doubles' }, [[
-			{ species: 'Palkia', level: 100, moves: ['sleeptalk', 'focusenergy', 'psychup'] },
-			{ species: 'Smeargle', level: 1, moves: ['sleeptalk', 'focusenergy'] },
-		], [
-			{ species: 'Suicune', level: 1, moves: ['sleeptalk'] },
-			{ species: 'Suicune', level: 1, moves: ['sleeptalk'] },
-		]]);
-		const palkia = battle.p1.active[0];
-
-		battle.makeChoices('move sleeptalk, move focusenergy', 'move sleeptalk, move sleeptalk');
-		battle.makeChoices('move psychup -2, move sleeptalk', 'move sleeptalk, move sleeptalk');
-		assert(!palkia.volatiles['focusenergy'], "A pokemon should not gain a Focus Energy boost when using Psych Up.");
-
-		battle.makeChoices('move focusenergy, move sleeptalk', 'move sleeptalk, move sleeptalk');
-		battle.makeChoices('move psychup 1, move sleeptalk', 'move sleeptalk, move sleeptalk');
-		assert(palkia.volatiles['focusenergy'], "A pokemon should not lose a Focus Energy boost when using Psych Up.");
-	});
-});

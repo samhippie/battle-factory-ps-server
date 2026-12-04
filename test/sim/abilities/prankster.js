@@ -88,20 +88,3 @@ describe('Prankster', () => {
 		assert.false.log(battle, 'hint', `Prankster should not leak the ability via hint`);
 	});
 });
-
-describe('Prankster [Gen 6]', () => {
-	afterEach(() => {
-		battle.destroy();
-	});
-
-	it(`should not cause Status moves to fail against Dark Pokémon`, () => {
-		battle = common.gen(6).createBattle([[
-			{ species: 'Sableye', ability: 'prankster', moves: ['willowisp'] },
-		], [
-			{ species: 'Sableye', ability: 'noguard', moves: ['willowisp'] },
-		]]);
-		battle.makeChoices();
-		assert.equal(battle.p1.active[0].status, 'brn');
-		assert.equal(battle.p2.active[0].status, 'brn');
-	});
-});

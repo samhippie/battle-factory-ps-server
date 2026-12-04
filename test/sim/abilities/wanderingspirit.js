@@ -19,17 +19,6 @@ describe('Wandering Spirit', () => {
 		assert(battle.p2.active[0].hasAbility('overgrow'));
 	});
 
-	it(`should not activate while Dynamaxed`, () => {
-		battle = common.gen(8).createBattle([[
-			{ species: 'Decidueye', ability: 'overgrow', moves: ['shadowsneak'] },
-		], [
-			{ species: 'Runerigus', ability: 'wanderingspirit', moves: ['bodypress'] },
-		]]);
-		battle.makeChoices('auto', 'move bodypress dynamax');
-		assert(battle.p1.active[0].hasAbility('overgrow'));
-		assert(battle.p2.active[0].hasAbility('wanderingspirit'));
-	});
-
 	it(`should not swap with Wonder Guard`, () => {
 		battle = common.createBattle([[
 			{ species: 'Shedinja', ability: 'wonderguard', moves: ['shadowsneak'] },

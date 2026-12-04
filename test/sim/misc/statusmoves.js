@@ -67,26 +67,3 @@ describe('Most status moves', () => {
 		assert(battle.log[battle.lastMoveLine + 3].startsWith('|-immune|'));
 	});
 });
-
-describe('Poison-inflicting status moves [Gen 2]', () => {
-	const POISON_STATUS_MOVES = ['poisonpowder', 'poisongas', 'toxic'];
-
-	afterEach(() => {
-		battle.destroy();
-	});
-
-	it('should not ignore type immunities', () => {
-		battle = common.gen(2).createBattle([[
-			{ species: "Smeargle", moves: POISON_STATUS_MOVES },
-		], [
-			{ species: "Magneton", moves: ['sleeptalk'] },
-		]]);
-		// Set all moves to perfect accuracy
-		battle.onEvent('Accuracy', battle.format, true);
-
-		const target = battle.p2.active[0];
-		for (const move of POISON_STATUS_MOVES) {
-			assert.constant(() => target.status, () => battle.makeChoices('move ' + move, 'move sleeptalk'));
-		}
-	});
-});

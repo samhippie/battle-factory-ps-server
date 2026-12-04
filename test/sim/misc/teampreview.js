@@ -28,20 +28,6 @@ describe('Team Preview', () => {
 		}
 	});
 
-	it('should hide Arceus formes [Gen 8]', () => {
-		battle = common.createBattle({ formatid: 'gen8anythinggoes' }, [[
-			{ species: 'Arceus-Steel', ability: 'multitype', item: 'steelplate', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Arceus-Fire', ability: 'multitype', item: 'flameplate', moves: ['sleeptalk'] },
-		]]);
-		for (const line of battle.log) {
-			if (line.startsWith('|poke|')) {
-				const details = line.split('|')[3];
-				assert(details.match(/Arceus-\*/), `Forme was not hidden; preview details: ${details}`);
-			}
-		}
-	});
-
 	it('should not hide formes of hacked Zacian/Zamazenta formes', () => {
 		battle = common.createBattle([[
 			{ species: 'Zacian-Crowned', moves: ['sleeptalk'] },

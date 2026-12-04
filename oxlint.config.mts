@@ -12,9 +12,6 @@ export default configure({
 		'logs/',
 		'node_modules/',
 		'dist/',
-		'tools/set-import/importer.js',
-		'tools/set-import/sets',
-		'tools/modlog/converter.js',
 		'server/global-variables.d.ts',
 	],
 	overrides: [

@@ -59,19 +59,4 @@ describe('Intrepid Sword', () => {
 		battle.makeChoices('switch 2', 'auto');
 		assert.statStage(zacian, 'atk', 1);
 	});
-
-	it(`should be able to increase the user's Attack stat multiple times per game [Gen 8]`, () => {
-		battle = common.gen(8).createBattle([[
-			{ species: 'Zacian', ability: 'intrepidsword', moves: ['sleeptalk'] },
-			{ species: 'Wynaut', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Mew', moves: ['sleeptalk'] },
-		]]);
-
-		const zacian = battle.p1.active[0];
-		assert.statStage(zacian, 'atk', 1);
-		battle.makeChoices('switch 2', 'auto');
-		battle.makeChoices('switch 2', 'auto');
-		assert.statStage(zacian, 'atk', 1);
-	});
 });

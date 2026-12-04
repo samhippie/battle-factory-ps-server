@@ -100,19 +100,4 @@ describe('Magic Bounce', () => {
 		battle.makeChoices();
 		assert.deepEqual(battle.sides.map(side => !!side.sideConditions.stealthrock), [true, false, true, true]);
 	});
-
-	it(`[Gen 5] should bounce moves that target the foe's side while semi-invulnerable`, () => {
-		battle = common.gen(5).createBattle({ gameType: 'doubles' }, [[
-			{ species: "Bulbasaur", ability: 'overgrow', moves: ['growl'] },
-			{ species: "Geodude", ability: 'rockhead', moves: ['stealthrock'] },
-		], [
-			{ species: "Xatu", ability: 'magicbounce', moves: ['fly'] },
-			{ species: "Charmander", ability: 'blaze', moves: ['sleeptalk'] },
-		]]);
-		battle.makeChoices('auto', 'auto');
-		assert.statStage(battle.p1.active[0], 'atk', 0);
-		assert.statStage(battle.p2.active[0], 'atk', 0);
-		assert(battle.p1.sideConditions['stealthrock']);
-		assert.false(battle.p2.sideConditions['stealthrock']);
-	});
 });

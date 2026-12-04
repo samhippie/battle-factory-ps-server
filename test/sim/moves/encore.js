@@ -183,22 +183,4 @@ describe('Encore', () => {
 		battle.makeChoices('move counter, move sleeptalk', 'move encore 1, move aerialace 1');
 		assert.false.log(battle, 'Raichu|Destiny Bond');
 	});
-
-	describe('[Gen 2]', () => {
-		it(`Encore succeeds when used against an opponent that last attacked before the Encore user switched in`, () => {
-			battle = common.gen(2).createBattle({ forceRandomChance: true }, [[
-				{ species: 'slowbro', moves: ['glare'] },
-				{ species: 'fearow', moves: ['encore'] },
-			], [
-				{ species: 'chansey', moves: ['seismictoss'] },
-			]]);
-			const chansey = battle.p2.active[0];
-			battle.makeChoices();
-			battle.makeChoices('switch 2', 'auto');
-			// Chansey is fully paralysed
-			assert.fullHP(battle.p1.active[0]);
-			battle.makeChoices();
-			assert.equal(chansey.volatiles['encore'].move, 'seismictoss');
-		});
-	});
 });

@@ -22,19 +22,6 @@ describe('Protean', () => {
 		assert(cinder.hasType('Fighting'));
 	});
 
-	it(`should change the user's type for submoves to the type of that submove, not the move calling it`, () => {
-		battle = common.gen(6).createBattle([[
-			{ species: 'Wynaut', ability: 'protean', moves: ['sleeptalk', 'flamethrower'] },
-		], [
-			{ species: 'Regieleki', moves: ['spore'] },
-		]]);
-
-		battle.makeChoices();
-		const wynaut = battle.p1.active[0];
-		assert.false.log(battle, '|Normal|', `It should not temporarily become Normal-type`);
-		assert(wynaut.hasType('Fire'));
-	});
-
 	it(`should not change the user's type when using moves that fail earlier than Protean will activate`, () => {
 		battle = common.createBattle([[
 			{ species: 'Kecleon', ability: 'protean', moves: ['fling', 'suckerpunch', 'steelroller', 'aurawheel'] },
@@ -178,24 +165,5 @@ describe('Protean', () => {
 
 		const cinder = battle.p1.active[0];
 		assert(cinder.hasType('Normal'));
-	});
-
-	describe('[Gen 6-8]', () => {
-		it(`should activate on both turns of a charge move`, () => {
-			battle = common.gen(8).createBattle([[
-				{ species: 'Wynaut', ability: 'protean', moves: ['bounce'] },
-			], [
-				{ species: 'Helioptile', ability: 'noguard', moves: ['soak'] },
-			]]);
-			const wynaut = battle.p1.active[0];
-
-			// Turn 1 of Bounce
-			battle.makeChoices();
-			assert(wynaut.hasType('Flying'));
-
-			// Turn 2 of Bounce
-			battle.makeChoices();
-			assert(wynaut.hasType('Flying'));
-		});
 	});
 });

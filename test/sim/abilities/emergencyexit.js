@@ -312,51 +312,6 @@ describe(`Emergency Exit`, () => {
 		assert.equal(battle.requestState, 'move');
 	});
 
-	it('should request switchout if its HP drops to below 50% while dynamaxed', () => {
-		battle = common.gen(8).createBattle([[
-			{ species: "Golisopod", ability: 'emergencyexit', moves: ['closecombat'], ivs: EMPTY_IVS, level: 30 },
-			{ species: "Clefable", ability: 'Unaware', moves: ['metronome'] },
-		], [
-			{ species: "Gengar", ability: 'cursedbody', moves: ['nightshade'] },
-		]]);
-		const eePokemon = battle.p1.active[0];
-		battle.makeChoices('move maxknuckle dynamax', 'move nightshade');
-		assert.atMost(eePokemon.hp, eePokemon.maxhp / 2);
-		assert.equal(battle.requestState, 'switch');
-	});
-
-	it('should not request switchout if its HP is below 50% when its dynamax ends', () => {
-		battle = common.gen(8).createBattle([[
-			{ species: "Golisopod", ability: 'emergencyexit', moves: ['drillrun'], ivs: EMPTY_IVS },
-			{ species: "Clefable", ability: 'Unaware', moves: ['metronome'] },
-		], [
-			{ species: "Landorus", ability: 'sheerforce', moves: ['sludgewave'] },
-		]]);
-		const eePokemon = battle.p1.active[0];
-		battle.makeChoices('move maxquake dynamax', 'move sludgewave');
-		battle.makeChoices();
-		battle.makeChoices();
-		assert.false.fainted(eePokemon);
-		assert.atMost(eePokemon.hp, eePokemon.maxhp / 2);
-		assert.equal(battle.requestState, 'move');
-	});
-
-	it('should request switchout if residual damage drops its HP below 50% while dynamaxed', () => {
-		battle = common.gen(8).createBattle([[
-			{ species: 'Golisopod', ability: 'emergencyexit', moves: ['tackle'] },
-			{ species: 'Clefable', moves: ['splash'] },
-		], [
-			{ species: 'Shuckle', moves: ['superfang', 'willowisp'] },
-		]]);
-		const eePokemon = battle.p1.active[0];
-		battle.makeChoices('move tackle', 'move superfang');
-		assert.atLeast(eePokemon.hp, Math.floor(eePokemon.maxhp / 2) + 1);
-
-		battle.makeChoices('move tackle dynamax', 'move willowisp');
-		assert.atMost(eePokemon.hp, eePokemon.maxhp / 2);
-		assert.equal(battle.requestState, 'switch');
-	});
-
 	it.skip(`should request switchout between hazards`, () => {
 		battle = common.createBattle([[
 			{ species: 'wynaut', moves: ['sleeptalk', 'uturn'] },
@@ -469,34 +424,5 @@ describe(`Emergency Exit`, () => {
 		assert.false(battle.ended);
 		assert.equal(battle.requestState, 'move');
 		assert.equal(battle.switchRequestsThisTurn, 0, 'The count should reset on a new turn');
-	});
-
-	it(`should end in a tie instead of looping forever when forced switches never stop`, () => {
-		// Shared Power gives every Pokemon Emergency Exit once Golisopod has been in. The Meowth
-		// have Regenerator and just enough HP to be healed back exactly what Stealth Rock + 3 layers
-		// of Spikes take from them on every entry, so they switch each other out without end.
-		battle = common.createBattle({ formatid: 'gen9sharedpower@@@!teampreview' }, [[
-			{ species: 'Golisopod', ability: 'emergencyexit', moves: ['sleeptalk'] },
-			{ species: 'Meowth', level: 4, ability: 'regenerator', moves: ['sleeptalk'] },
-			{ species: 'Meowth', level: 4, ability: 'regenerator', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Wynaut', moves: ['sleeptalk'] },
-		]]);
-		const foe = battle.p2.active[0];
-		battle.p1.pokemon[1].sethp(14);
-		battle.p1.pokemon[2].sethp(14);
-		battle.p1.addSideCondition('stealthrock', foe);
-		for (let i = 0; i < 3; i++) battle.p1.addSideCondition('spikes', foe);
-		battle.makeChoices('switch 2', 'auto');
-
-		// Without a limit this goes on until the player stops it
-		for (let i = 0; i < 150 && battle.requestState === 'switch'; i++) {
-			const meowth = battle.p1.pokemon.findIndex((pokemon, j) => j > 0 && pokemon.species.id === 'meowth');
-			battle.choose('p1', `switch ${meowth + 1}`);
-		}
-		assert(battle.ended, 'The battle should have ended');
-		assert.equal(battle.winner, '');
-		assert.equal(battle.turn, 1, 'The turn never got to end');
-		assert(battle.log.includes('|tie'), 'The battle should be a tie');
 	});
 });

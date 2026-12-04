@@ -10,28 +10,6 @@ describe('Follow Me', () => {
 		battle.destroy();
 	});
 
-	it('should redirect single-target moves towards it if it is a valid target', function () {
-		this.timeout(5000);
-
-		battle = common.gen(5).createBattle({ gameType: 'triples' }, [[
-			{ species: 'Clefable', ability: 'unaware', moves: ['followme'] },
-			{ species: 'Clefairy', ability: 'unaware', moves: ['calmmind'] },
-			{ species: 'Cleffa', ability: 'unaware', moves: ['calmmind'] },
-		], [
-			{ species: 'Abra', ability: 'synchronize', moves: ['lowkick'] },
-			{ species: 'Kadabra', ability: 'synchronize', moves: ['lowkick'] },
-			{ species: 'Alakazam', ability: 'synchronize', moves: ['lowkick'] },
-		]]);
-		let hitCount = 0;
-		battle.onEvent('Damage', battle.format, (damage, pokemon) => {
-			if (pokemon.species.id === 'clefable') {
-				hitCount++;
-			}
-		});
-		battle.makeChoices('move followme, move calmmind, move calmmind', 'move lowkick 2, move lowkick 2, move lowkick 2');
-		assert.equal(hitCount, 2);
-	});
-
 	it('should not redirect self-targeting moves', () => {
 		battle = common.createBattle({ gameType: 'doubles' }, [[
 			{ species: 'Clefable', ability: 'unaware', moves: ['followme'] },
@@ -120,24 +98,5 @@ describe('Follow Me', () => {
 		battle.makeChoices('move sleeptalk, move solarbeam 2', 'move followme, move sleeptalk');
 		assert.false.fullHP(battle.p2.active[0]);
 		assert.fullHP(battle.p2.active[1]);
-	});
-
-	it(`[Gen 3] should continue to redirect moves after the user is knocked out and replaced`, () => {
-		battle = common.gen(3).createBattle({ gameType: 'doubles' }, [[
-			{ species: "Swellow", moves: ['aerialace'] },
-			{ species: "Chansey", level: 1, moves: ['followme'] },
-			{ species: "Blissey", moves: ['sleeptalk'] },
-		], [
-			{ species: "Wynaut", moves: ['pound'] },
-			{ species: "Wobbuffet", moves: ['pound'] },
-		]]);
-
-		const blissey = battle.p1.pokemon[2];
-		battle.makeChoices('move aerialace -2, move followme', 'move pound 1, move pound 1');
-		battle.makeChoices('switch 3');
-
-		// Follow Me should have redirected both attacks, so the Swellow should be at full HP
-		assert.fullHP(battle.p1.active[0]);
-		assert.false.fullHP(blissey);
 	});
 });

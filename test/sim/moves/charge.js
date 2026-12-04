@@ -55,24 +55,3 @@ describe('Charge', () => {
 		assert.false(battle.p1.active[0].volatiles['charge']);
 	});
 });
-
-describe('Charge [Gen 8]', () => {
-	afterEach(() => {
-		battle.destroy();
-	});
-
-	it('should wear off after a move of any type is used', () => {
-		battle = common.gen(8).createBattle([[
-			{ species: 'Pikachu', moves: ['charge', 'tackle', 'thundershock'] },
-		], [
-			{ species: 'Dragapult', moves: ['sleeptalk'] },
-		]]);
-
-		battle.makeChoices();
-		battle.makeChoices('move tackle', 'auto');
-		assert.false(battle.p1.active[0].volatiles['charge']);
-		battle.makeChoices();
-		battle.makeChoices('move thundershock', 'auto');
-		assert.false(battle.p1.active[0].volatiles['charge']);
-	});
-});

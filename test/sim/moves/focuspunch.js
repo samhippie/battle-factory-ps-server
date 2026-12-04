@@ -89,19 +89,6 @@ describe('Focus Punch', () => {
 		assert.equal(move.pp, move.maxpp - 1);
 	});
 
-	it(`should deduct PP if the user lost focus before Gen 5`, () => {
-		battle = common.gen(4).createBattle([[
-			{ species: 'Chansey', moves: ['focuspunch'] },
-		], [
-			{ species: 'Venusaur', moves: ['magicalleaf', 'growl'] },
-		]]);
-		const move = battle.p1.active[0].getMoveData(Dex.moves.get('focuspunch'));
-		battle.makeChoices();
-		assert.equal(move.pp, move.maxpp - 1);
-		battle.makeChoices('auto', 'move growl');
-		assert.equal(move.pp, move.maxpp - 2);
-	});
-
 	it(`should display a message indicating the Pokemon is tightening focus`, () => {
 		battle = common.createBattle([[
 			{ species: 'Chansey', moves: ['focuspunch'] },
@@ -111,18 +98,6 @@ describe('Focus Punch', () => {
 
 		battle.makeChoices();
 		assert.log(battle, '|-singleturn|p1a: Chansey|move: Focus Punch');
-	});
-
-	it(`should not tighten the Pokemon's focus when Dynamaxing or already Dynamaxed`, () => {
-		battle = common.gen(8).createBattle([[
-			{ species: 'Chansey', moves: ['focuspunch'] },
-		], [
-			{ species: 'Venusaur', moves: ['magicalleaf'] },
-		]]);
-
-		battle.makeChoices('move focuspunch dynamax', 'auto');
-		battle.makeChoices('move focuspunch', 'auto');
-		assert.false.log(battle, '|-singleturn|p1a: Chansey|move: Focus Punch');
 	});
 
 	it(`should tighten focus after switches in Gen 5+`, () => {
@@ -137,21 +112,6 @@ describe('Focus Punch', () => {
 		assert.logOrder(battle, [
 			'|switch|p2a: Wynaut',
 			'|-singleturn|',
-		]);
-	});
-
-	it(`should tighten focus before switches in Gens 3-4`, () => {
-		battle = common.gen(4).createBattle([[
-			{ species: 'salamence', moves: ['focuspunch'] },
-		], [
-			{ species: 'mew', moves: ['sleeptalk'] },
-			{ species: 'wynaut', moves: ['sleeptalk'] },
-		]]);
-
-		battle.makeChoices('move focuspunch', 'switch 2');
-		assert.logOrder(battle, [
-			'|-singleturn|',
-			'|switch|p2a: Wynaut',
 		]);
 	});
 });

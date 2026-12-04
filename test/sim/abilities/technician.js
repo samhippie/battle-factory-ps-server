@@ -10,20 +10,6 @@ describe('Technician', () => {
 		battle.destroy();
 	});
 
-	it('should not apply boost on a move boosted over 60 BP by Battery in Gen 7', () => {
-		battle = common.gen(7).createBattle({ gameType: 'doubles' }, [[
-			{ species: 'Toxtricity', ability: 'technician', moves: ['shockwave'] },
-			{ species: 'Charjabug', ability: 'battery', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Marshadow', ability: 'technician', moves: ['sleeptalk'] },
-			{ species: 'Mew', ability: 'synchronize', moves: ['sleeptalk'] },
-		]]);
-		battle.makeChoices('move shockwave 2, move sleeptalk', 'move sleeptalk, move sleeptalk');
-		const mew = battle.p2.active[1];
-		const damage = mew.maxhp - mew.hp;
-		assert.bounded(damage, [94, 112]);
-	});
-
 	it(`should apply boost on a move boosted over 60 BP by Steely Spirit`, () => {
 		battle = common.createBattle({ gameType: 'doubles' }, [[
 			{ species: 'Scizor', ability: 'technician', moves: ['metalclaw'] },

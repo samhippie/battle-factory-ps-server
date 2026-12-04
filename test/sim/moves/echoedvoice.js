@@ -33,17 +33,4 @@ describe('Echoed Voice', () => {
 		battle.makeChoices('move echoedvoice 1', 'auto');
 		assert.fainted(battle.p2.active[0]);
 	});
-
-	describe('[Gen 5]', () => {
-		it('should not pierce through substitutes', () => {
-			battle = common.gen(5).createBattle([[
-				{ species: "Deoxys-Attack", ability: 'victorystar', item: 'laggingtail', moves: ['splash', 'echoedvoice'] },
-			], [
-				{ species: "Caterpie", level: 2, ability: 'naturalcure', item: 'focussash', moves: ['substitute', 'rest'] },
-			]]);
-			battle.makeChoices('move splash', 'move substitute');
-			battle.makeChoices('move echoedvoice', 'move rest');
-			assert.equal(battle.p2.active[0].item, 'focussash');
-		});
-	});
 });

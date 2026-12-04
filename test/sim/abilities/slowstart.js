@@ -24,30 +24,4 @@ describe(`Slow Start`, () => {
 		battle.makeChoices();
 		assert.log(battle, '|-end|p1a: Regigigas|Slow Start', 'Slow Start should not be in effect after 5 active turns.');
 	});
-
-	it(`[Gen 7] should halve the user's Special Attack when using a special Z-move`, () => {
-		battle = common.gen(7).createBattle([[
-			{ species: 'regigigas', ability: 'slowstart', item: 'normaliumz', moves: ['hyperbeam'] },
-		], [
-			{ species: 'wynaut', ability: 'shellarmor', moves: ['sleeptalk'] },
-		]]);
-		battle.makeChoices('move hyperbeam zmove', 'auto');
-		const wynaut = battle.p2.active[0];
-		const damage = wynaut.maxhp - wynaut.hp;
-		assert.bounded(damage, [160, 189]);
-	});
-
-	it(`[Gen 7] should not halve the user's Attack when using physical Photon Geyser`, () => {
-		// We are using Photon Geyser through Assist, because otherwise Photon Geyser would just ignore Slow Start
-		battle = common.gen(7).createBattle([[
-			{ species: 'regigigas', ability: 'slowstart', moves: ['assist'] },
-			{ species: 'necrozma', moves: ['photongeyser'] },
-		], [
-			{ species: 'wynaut', ability: 'shellarmor', moves: ['sleeptalk'] },
-		]]);
-		battle.makeChoices();
-		const wynaut = battle.p2.active[0];
-		const damage = wynaut.maxhp - wynaut.hp;
-		assert.bounded(damage, [96, 114]);
-	});
 });

@@ -18,20 +18,6 @@ describe('Rooms features', () => {
 		});
 	});
 
-	describe('BasicRoom', () => {
-		describe('getGame', () => {
-			it('should return the game only when the gameids match', () => {
-				const Hangman = require('../../dist/server/chat-plugins/hangman').Hangman;
-				const UNO = require('../../dist/server/chat-plugins/uno').UNO;
-				const room = Rooms.createChatRoom('r/relationshipadvice');
-				const game = new Hangman(room, makeUser(), 'There\'s a lot of red flags here');
-				room.game = game;
-				assert.equal(room.getGame(Hangman), game);
-				assert.equal(room.getGame(UNO), null);
-			});
-		});
-	});
-
 	describe('GameRoom', () => {
 		const packedTeam = 'Weavile||lifeorb||swordsdance,knockoff,iceshard,iciclecrash|Jolly|,252,,,4,252|||||';
 

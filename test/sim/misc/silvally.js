@@ -32,13 +32,4 @@ describe(`[Hackmons] Silvally`, () => {
 		]]);
 		assert.deepEqual(battle.p1.active[0].getTypes(), ["Normal"]);
 	});
-
-	it(`[Gen 7] in a typed forme should be Normal-typed despite holding a memory if Silvally does not have the RKS System ability`, () => {
-		const battle = common.gen(7).createBattle([[
-			{ species: 'silvallyfire', ability: 'truant', item: 'firememory', moves: ['rest'] },
-		], [
-			unimportantPokemon,
-		]]);
-		assert.deepEqual(battle.p1.active[0].getTypes(), ["Normal"]);
-	});
 });

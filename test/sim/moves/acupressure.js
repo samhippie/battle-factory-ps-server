@@ -53,19 +53,4 @@ describe('Acupressure', () => {
 		battle.makeChoices('move acupressure -2, pass', 'auto');
 		assert(Object.values(battle.p1.active[0].boosts).some(n => n === 2));
 	});
-
-	it(`in Gen 5, should not redirect to the uesr if a targeted ally faints`, () => {
-		battle = common.gen(5).createBattle({ gameType: 'doubles' }, [[
-			{ species: 'Shuckle', moves: ['acupressure'] },
-			{ species: 'Dugtrio', moves: ['memento'] },
-		], [
-			{ species: 'Marshtomp', moves: ['sleeptalk'] },
-			{ species: 'Nincada', moves: ['sleeptalk'] },
-		]]);
-
-		battle.makeChoices('move acupressure -2, move memento 1', 'auto');
-		assert(Object.values(battle.p1.active[0].boosts).every(n => n === 0));
-		battle.makeChoices('move acupressure -2, pass', 'auto');
-		assert(Object.values(battle.p1.active[0].boosts).every(n => n === 0));
-	});
 });

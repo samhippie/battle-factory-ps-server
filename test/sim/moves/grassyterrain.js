@@ -39,23 +39,6 @@ describe('Grassy Terrain', () => {
 		assert.equal(battle.runEvent('BasePower', shaymin, aerodactyl, Dex.moves.get('bulldoze'), 60, true), 60);
 	});
 
-	it(`should increase the base power of Grass-type attacks used by grounded Pokemon`, () => {
-		battle = common.gen(7).createBattle([[
-			{ species: 'Shaymin', moves: ['grassyterrain'] },
-		], [
-			{ species: 'Aerodactyl', moves: ['sleeptalk'] },
-		]]);
-		battle.makeChoices();
-		let basePower;
-		const move = Dex.moves.get('gigadrain');
-		const shaymin = battle.p1.active[0];
-		const aerodactyl = battle.p2.active[0];
-		basePower = battle.runEvent('BasePower', shaymin, aerodactyl, move, move.basePower, true);
-		assert.equal(basePower, battle.modify(move.basePower, 1.5));
-		basePower = battle.runEvent('BasePower', aerodactyl, shaymin, move, move.basePower, true);
-		assert.equal(basePower, move.basePower);
-	});
-
 	it(`should heal grounded Pokemon by 1/16 of their max HP`, () => {
 		battle = common.createBattle([[
 			{ species: 'Shaymin', moves: ['grassyterrain', 'seismictoss'] },

@@ -103,36 +103,3 @@ describe('Snatch', () => {
 		assert.hurtsBy(battle.p1.active[0], -targetHP, () => battle.makeChoices('move snatch', 'move swallow'));
 	});
 });
-
-describe('Snatch [Gen 4]', () => {
-	afterEach(() => {
-		battle.destroy();
-	});
-
-	it('should Snatch moves that were called by another user of Snatch', () => {
-		battle = common.gen(4).createBattle({ gameType: 'doubles' }, [[
-			{ species: 'weavile', moves: ['snatch'] },
-			{ species: 'wynaut', moves: ['howl'] },
-		], [
-			{ species: 'alakazam', moves: ['snatch'] },
-			{ species: 'wynaut', moves: ['sleeptalk'] },
-		]]);
-
-		battle.makeChoices();
-		assert.statStage(battle.p2.active[0], 'atk', 1);
-	});
-
-	it(`should only deduct additional PP from Snatch if the Snatch was successful`, () => {
-		battle = common.gen(4).createBattle([[
-			{ species: 'Palkia', ability: 'pressure', moves: ['watergun', 'calmmind'] },
-		], [
-			{ species: 'Dialga', moves: ['snatch'] },
-		]]);
-		battle.makeChoices();
-		const move = battle.p2.active[0].getMoveData(Dex.moves.get('snatch'));
-		assert.equal(move.pp, move.maxpp - 1, `Snatch should only lose 1 PP because it was not successful.`);
-
-		battle.makeChoices('move calmmind', 'move snatch');
-		assert.equal(move.pp, move.maxpp - 3, `Snatch should be at 13 PP after losing 1 PP earlier and 2 PP this turn`);
-	});
-});

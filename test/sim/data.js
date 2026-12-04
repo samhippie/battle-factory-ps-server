@@ -235,39 +235,6 @@ describe('Dex data', () => {
 		}
 	});
 
-	it('should have valid Aliases entries', () => {
-		const Aliases = require('../../dist/data/aliases').Aliases;
-		const Tags = require('../../dist/data/tags').Tags;
-		for (const aliasid in Aliases) {
-			const targetid = toID(Aliases[aliasid]);
-			if (targetid in Dex.data.Pokedex) {
-				assert.equal(Aliases[aliasid], Dex.data.Pokedex[targetid].name, `Alias ${aliasid} has incorrect Species name "${Aliases[aliasid]}"`);
-			} else if (targetid in Dex.data.Moves) {
-				assert.equal(Aliases[aliasid], Dex.data.Moves[targetid].name, `Alias ${aliasid} has incorrect Move name "${Aliases[aliasid]}"`);
-			} else if (targetid in Dex.data.Abilities) {
-				assert.equal(Aliases[aliasid], Dex.data.Abilities[targetid].name, `Alias ${aliasid} has incorrect Ability name "${Aliases[aliasid]}"`);
-			} else if (targetid in Dex.data.Items) {
-				assert.equal(Aliases[aliasid], Dex.data.Items[targetid].name, `Alias ${aliasid} has incorrect Item name "${Aliases[aliasid]}"`);
-			} else if (targetid in Dex.data.Rulesets) {
-				assert.equal(Aliases[aliasid], Dex.data.Rulesets[targetid].name, `Alias ${aliasid} has incorrect Ruleset name "${Aliases[aliasid]}"`);
-			} else if (targetid in Tags) {
-				if (toID(Tags[targetid].name) === targetid) {
-					assert.equal(Aliases[aliasid], Tags[targetid].name, `Alias ${aliasid} has incorrect Tag name "${Aliases[aliasid]}"`);
-				}
-			} else {
-				assert(false, `Alias ${aliasid} -> "${Aliases[aliasid]}" must be a pokemon/move/ability/item/format/tag`);
-			}
-		}
-
-		// Dex.loadAliases();
-		// for (const aliasid in Aliases) {
-		// 	const targetid = toID(Aliases[aliasid]);
-		// 	if (Dex.fuzzyAliases.get(aliasid)?.join(',') === targetid) {
-		// 		console.log(`Redundant alias "${aliasid}"`);
-		// 	}
-		// }
-	});
-
 	it('should have valid CompoundWordNames entries', () => {
 		const CompoundWordNames = require('../../dist/data/aliases').CompoundWordNames;
 		const used = new Map();
@@ -316,80 +283,6 @@ describe('Dex data', () => {
 			const entry = Natures[natureid];
 			assert.equal(toID(entry.name), natureid, `Mismatched Nature key "${natureid}" of "${entry.name}"`);
 			assert.equal(!!entry.plus, !!entry.minus, `Mismatched Nature values "+${entry.plus}"/"-${entry.minus}" of "${entry.name}"`);
-		}
-	});
-
-	it('should have valid Learnsets entries', function () {
-		this.timeout(0);
-		const dexes = [Dex.mod('gen2'), Dex.mod('gen7letsgo'), Dex.mod('gen8bdsp'), Dex.mod('gen8legends'), Dex.mod('gen9legends'), Dex.mod('champions'), Dex];
-		for (const mod of dexes) {
-			for (const speciesid in mod.data.Learnsets) {
-				const species = Dex.species.get(speciesid);
-				assert.equal(speciesid, species.id, `Key "${speciesid}" in Learnsets should be a Species ID`);
-				assert(species.exists, `Key "${speciesid}" in Learnsets should be a pokemon`);
-				let entry = mod.data.Learnsets[speciesid];
-				if (!entry.learnset) entry = mod.data.Learnsets[toID(species.changesFrom || species.baseSpecies)];
-				for (const moveid in entry.learnset) {
-					const move = Dex.moves.get(moveid);
-					assert.equal(moveid, move.id, `Move key "${moveid}" of Learnsets entry ${species.name} should be a Move ID`);
-					assert(move.exists && !move.placeholderFor, `Move key "${moveid}" of Learnsets entry ${species.name} should be a real move`);
-
-					let prevLearnedGen = 10;
-					let prevLearnedTypeIndex = -1;
-					const LEARN_ORDER = 'MTLREVDSC';
-					for (const learned of entry.learnset[moveid]) {
-						// See the definition of MoveSource in sim/global-types
-						assert(/^[1-9][MTLREDSVC]/.test(learned), `Learn method "${learned}" for ${species.name}'s ${move.name} is invalid`);
-
-						// the move validator uses early exits, so this isn't purely a consistency thing
-						// MTL must be before REDSVC, and generations must be ordered newest to oldest
-						const learnedGen = parseInt(learned.charAt(0));
-						const learnedTypeIndex = LEARN_ORDER.indexOf(learned.charAt(1));
-						assert(learnedGen <= prevLearnedGen, `Learn method "${learned}" for ${species.name}'s ${move.name} should be in order from newest to oldest gen`);
-						if (learnedGen === prevLearnedGen) {
-							assert(learnedTypeIndex >= prevLearnedTypeIndex, `Learn method "${learned}" for ${species.name}'s ${move.name} should be in MTLREVDSC order`);
-						}
-						prevLearnedGen = learnedGen;
-						prevLearnedTypeIndex = learnedTypeIndex;
-
-						switch (learned.charAt(1)) {
-						case 'L':
-							assert(/^[0-9]+$/.test(learned.slice(2)), `Learn method "${learned}" for ${species.name}'s ${move.name} is invalid: a level-up move should have the level`);
-							const level = parseInt(learned.slice(2));
-							assert(level >= 0 && level <= 100, `Learn method "${learned}" for ${species.name}'s ${move.name} is invalid: level should be between 0 and 100`);
-							break;
-						case 'S':
-							assert(/^[0-9]+$/.test(learned.slice(2)), `Learn method "${learned}" for ${species.name}'s ${move.name} is invalid: an event move should have the event number`);
-							const eventNum = parseInt(learned.slice(2));
-							const eventEntry = entry.eventData[eventNum];
-							assert(eventEntry, `Learn method "${learned}" for ${species.name}'s ${move.name} is invalid: an event move's event number should be available in entry.eventData`);
-							assert(eventEntry.moves.includes(moveid), `Learn method "${learned}" for ${species.name}'s ${move.name} is invalid: an event move's event entry should include that move`);
-							break;
-						default:
-							assert.equal(learned, learned.slice(0, 2), `Learn method "${learned}" for ${species.name}'s ${move.name} is invalid: it should be 2 characters long`);
-							break;
-						}
-					}
-				}
-
-				if (entry.eventData) {
-					for (const [i, eventEntry] of entry.eventData.entries()) {
-						if (eventEntry.moves) {
-							const learned = `${eventEntry.generation}S${i}`;
-							for (const eventMove of eventEntry.moves) {
-								if (speciesid.startsWith('pokestar')) {
-									assert(Dex.data.Moves[eventMove], `${species.name}'s event move ${Dex.moves.get(eventMove).name} should exist`);
-									continue;
-								}
-								assert.equal(eventMove, toID(eventMove), `${species.name}'s event move "${eventMove}" must be an ID`);
-								assert(entry.learnset, `${species.name} has event moves but no learnset`);
-								const effectiveMod = ['gen8bdsp', 'gen8legends', 'gen9legends'].includes(mod.currentMod) ? mod.currentMod : undefined;
-								if (eventEntry.source === effectiveMod) assert(entry.learnset[eventMove]?.includes(learned), `${species.name}'s event move ${Dex.moves.get(eventMove).name} should exist as "${learned}"`);
-							}
-						}
-					}
-				}
-			}
 		}
 	});
 
@@ -469,62 +362,12 @@ describe('Dex data', () => {
 		1 + 1 + 2 + 1 + 1 + 2 + 1 + 2 + 1 + 1 + 1 + 2 + 1 + 1 +
 		1 + 1 + 3 + 2 + 1 + 1 + 2 + 7 + 2;
 
-	for (const gen of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+	// this fork only keeps gen 9 data
+	for (const gen of [9]) {
 		it(`Gen ${gen} should have ${species[gen]} species and ${formes[gen]} formes`, () => {
 			const count = countPokemon(Dex.forGen(gen));
 			assert.equal(count.species, species[gen]);
 			assert.equal(count.formes, formes[gen]);
 		});
 	}
-
-	species['gen7letsgo'] = species[1] + 2; // Meltan + Melmetal
-	formes['gen7letsgo'] = 15 + 18 + 2; // Mega (15) + Alola (18) + Starter (2)
-	species['gen8bdsp'] = species[4];
-	formes['gen8bdsp'] = formes[4] + 1 - 1; // Arceus (1) - Pichu (1)
-	species['gen8legends'] = 242 - 16 + 1 - 1; // - Hisui (16) + Sneasel (1) - Basculin (1)
-	// Vulpix (1) + Ninetales (1) + Wormadam (2) + Cherrim (1) + Rotom (5) + Origin (3) + Arceus (17) +
-	// Shaymin (1) + Therian (4) + Hisui (16) + Basculin (1) + Basculegion (1)
-	formes['gen8legends'] = 1 + 1 + 2 + 1 + 5 + 3 + 17 + 1 + 4 + 16 + 1 + 1;
-	species['gen9legends'] = 232 + 132; // Lumiose Pokedex + Hyperspace Pokedex
-	// Mega (97) + Primal (2) + Rotom (5) + Keldeo (1) + Meloetta (1) + Genesect (4) + Vivillon (2) + Floette (1) +
-	// Meowstic (1) + Aegislash (1) + Pumpkaboo (3) + Gourgeist (3) + Zygarde (2) + Mimikyu (1) +
-	// Alola (4) + Toxtricity (1) + Indeedee (1) + Morpeko (1) + Galar (8) + Magearna (1) + Hisui (4) + Squawkabilly (3) +
-	// Tatsugiri (2) + Gimmighoul (1) + Hoopa (1)
-	formes['gen9legends'] = 97 + 2 + 5 + 1 + 1 + 4 + 2 + 1 + 1 + 1 + 3 + 3 + 2 + 1 + 4 + 1 + 1 + 1 + 8 + 1 + 4 + 3 + 2 + 1 + 1;
-
-	for (const mod of ['gen7letsgo', 'gen8bdsp', 'gen8legends', 'gen9legends']) {
-		it(`${mod} should have ${species[mod]} species and ${formes[mod]} formes`, () => {
-			const existenceFunction = mod.includes('legends') ? s => s.exists && !s.isNonstandard : undefined;
-			const count = countPokemon(Dex.mod(mod), existenceFunction);
-			assert.equal(count.species, species[mod]);
-			assert.equal(count.formes, formes[mod]);
-		});
-	}
-
-	it('should never import', () => {
-		const modNames = fs.readdirSync(`${__dirname}/../../dist/data/mods/`)
-			.filter(mod => mod === toID(mod))
-			// fine, SSB is allowed to; it's not an official format
-			.filter(mod => mod !== 'gen9ssb');
-		// console.log(modNames);
-		const mods = ['data/', ...modNames.map(mod => `data/mods/${mod}/`)];
-		const files = ['abilities.js', 'aliases.js', 'conditions.js', 'formats-data.js', 'items.js', 'learnsets.js', 'moves.js', 'natures.js', 'pokedex.js', 'pokemongo.js', 'rulesets.js', 'tags.js', 'typechart.js'];
-		for (const mod of mods) {
-			for (const file of files) {
-				let contents;
-				try {
-					contents = fs.readFileSync(`${__dirname}/../../dist/${mod}${file}`, 'utf8');
-					// console.log(`Checking ${mod}${file}`);
-				} catch {
-					// fine if the file doesn't exist
-				}
-				if (contents) {
-					assert.false(
-						/\brequire\(/.test(contents),
-						`File ${mod}${file} should not import anything but types`
-					);
-				}
-			}
-		}
-	});
 });

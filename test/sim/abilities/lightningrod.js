@@ -10,27 +10,6 @@ describe('Lightning Rod', () => {
 		battle.destroy();
 	});
 
-	it('should grant immunity to Electric-type moves and boost Special Attack by 1 stage', () => {
-		battle = common.gen(6).createBattle([[
-			{ species: 'Manectric', ability: 'lightningrod', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Jolteon', ability: 'static', moves: ['thunderbolt'] },
-		]]);
-		battle.makeChoices('move sleeptalk', 'move thunderbolt');
-		assert.fullHP(battle.p1.active[0]);
-		assert.statStage(battle.p1.active[0], 'spa', 1);
-	});
-
-	it('should not boost Special Attack if the user is already immune to Electric-type moves in gen 6-', () => {
-		battle = common.gen(6).createBattle([[
-			{ species: 'Rhydon', ability: 'lightningrod', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Jolteon', ability: 'static', moves: ['thunderbolt'] },
-		]]);
-		battle.makeChoices('move sleeptalk', 'move thunderbolt');
-		assert.statStage(battle.p1.active[0], 'spa', 0);
-	});
-
 	it('should boost Special Attack if the user is already immune to Electric-type moves in gen 7+', () => {
 		battle = common.createBattle([[
 			{ species: 'Rhydon', ability: 'lightningrod', moves: ['sleeptalk'] },
@@ -40,23 +19,6 @@ describe('Lightning Rod', () => {
 		battle.makeChoices('move sleeptalk', 'move thunderbolt');
 		assert.fullHP(battle.p1.active[0]);
 		assert.statStage(battle.p1.active[0], 'spa', 1);
-	});
-
-	it('should redirect single-target Electric-type attacks to the user if it is a valid target', function () {
-		this.timeout(3000);
-		battle = common.gen(5).createBattle({ gameType: 'triples' }, [[
-			{ species: 'Manectric', ability: 'lightningrod', moves: ['sleeptalk'] },
-			{ species: 'Electrode', ability: 'static', moves: ['thunderbolt'] },
-			{ species: 'Electrode', ability: 'static', moves: ['thunderbolt'] },
-		], [
-			{ species: 'Electrode', ability: 'static', moves: ['thunderbolt'] },
-			{ species: 'Electrode', ability: 'static', moves: ['thunderbolt'] },
-			{ species: 'Electrode', ability: 'static', moves: ['thunderbolt'] },
-		]]);
-		battle.makeChoices('move sleeptalk, move thunderbolt 1, move thunderbolt 1', 'move thunderbolt 3, move thunderbolt 3, move thunderbolt 2');
-		assert.statStage(battle.p1.active[0], 'spa', 3);
-		assert.false.fullHP(battle.p1.active[2]);
-		assert.false.fullHP(battle.p2.active[0]);
 	});
 
 	it('should redirect to the fastest Pokemon with the ability', () => {

@@ -81,17 +81,4 @@ describe('Wonder Guard', () => {
 		battle.makeChoices('move revelationdance', 'switch 2');
 		assert.fullHP(battle.p2.active[0]);
 	});
-
-	describe('[Gen 4]', () => {
-		it('should not make the user immune to typeless moves', () => {
-			battle = common.gen(4).createBattle([[
-				{ species: 'Jirachi', moves: ['doomdesire', 'beatup', 'sleeptalk'] },
-			], [
-				{ species: 'Clefable', ability: 'wonderguard', moves: ['sleeptalk'] },
-			]]);
-			battle.makeChoices('move doomdesire', 'move sleeptalk');
-			assert.hurts(battle.p2.active[0], () => battle.makeChoices('move beatup', 'move sleeptalk'));
-			assert.hurts(battle.p2.active[0], () => battle.makeChoices('move sleeptalk', 'move sleeptalk'));
-		});
-	});
 });

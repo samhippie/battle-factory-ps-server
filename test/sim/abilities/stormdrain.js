@@ -21,35 +21,6 @@ describe('Storm Drain', () => {
 		assert.statStage(battle.p1.active[0], 'spa', 1);
 	});
 
-	it('should redirect Max Geyser', () => {
-		battle = common.gen(8).createBattle({ gameType: 'doubles' }, [[
-			{ species: 'Gastrodon', ability: 'stormdrain', moves: ['sleep talk'] },
-			{ species: 'Manaphy', ability: 'hydration', moves: ['scald'] },
-		], [
-			{ species: 'Igglybuff', ability: 'cute charm', moves: ['sleep talk'] },
-			{ species: 'Igglybuff', ability: 'cute charm', moves: ['sleep talk'] },
-		]]);
-		battle.makeChoices('move sleeptalk, move scald dynamax 1', 'move sleep talk, move sleep talk');
-		assert.fullHP(battle.p1.active[0]);
-		assert.statStage(battle.p1.active[0], 'spa', 1);
-	});
-
-	it('should redirect single-target Water-type attacks to the user if it is a valid target', () => {
-		battle = common.gen(5).createBattle({ gameType: 'triples' }, [[
-			{ species: 'Gastrodon', ability: 'stormdrain', moves: ['sleeptalk'] },
-			{ species: 'Azumarill', ability: 'thickfat', moves: ['aquajet'] },
-			{ species: 'Azumarill', ability: 'thickfat', moves: ['aquajet'] },
-		], [
-			{ species: 'Azumarill', ability: 'thickfat', moves: ['aquajet'] },
-			{ species: 'Azumarill', ability: 'thickfat', moves: ['aquajet'] },
-			{ species: 'Azumarill', ability: 'thickfat', moves: ['aquajet'] },
-		]]);
-		battle.makeChoices('move sleeptalk, move aquajet 1, move aquajet 1', 'move aquajet 3, move aquajet 3, move aquajet 2');
-		assert.statStage(battle.p1.active[0], 'spa', 3);
-		assert.false.fullHP(battle.p1.active[2]);
-		assert.false.fullHP(battle.p2.active[0]);
-	});
-
 	it('should redirect to the fastest Pokemon with the ability', () => {
 		battle = common.createBattle({ gameType: 'doubles' }, [[
 			{ species: 'Gastrodon', ability: 'stormdrain', moves: ['sleeptalk'] },

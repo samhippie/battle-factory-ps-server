@@ -34,28 +34,6 @@ describe(`Photon Geyser`, () => {
 		assert.statStage(scizor, 'def', 1, `the stat drop should have turned Photon Geyser into a special move`);
 	});
 
-	it(`should always be a special Max Move, never physical`, () => {
-		battle = common.gen(8).createBattle([[
-			{ species: 'conkeldurr', moves: ['photongeyser'] },
-		], [
-			{ species: 'cresselia', item: 'marangaberry', moves: ['sleeptalk'] },
-		]]);
-
-		battle.makeChoices('move photongeyser dynamax', 'auto');
-		assert.statStage(battle.p2.active[0], 'spd', 1, `Photon Geyser behaved as a physical Max move, when it shouldn't`);
-	});
-
-	it(`should always be a special Z-move, never physical`, () => {
-		battle = common.gen(7).createBattle([[
-			{ species: 'conkeldurr', item: 'psychiumz', moves: ['photongeyser'] },
-		], [
-			{ species: 'cresselia', item: 'marangaberry', moves: ['sleeptalk'] },
-		]]);
-
-		battle.makeChoices('move photongeyser zmove', 'auto');
-		assert.statStage(battle.p2.active[0], 'spd', 1, `Photon Geyser behaved as a physical Z-move, when it shouldn't`);
-	});
-
 	it(`should ignore abilities the same way as Mold Breaker`, () => {
 		battle = common.createBattle([[
 			{ species: 'Necrozma', moves: ['photongeyser'] },

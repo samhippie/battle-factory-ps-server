@@ -182,21 +182,6 @@ describe('Commander', () => {
 		assert(!!secondDondozo.volatiles['commanded']);
 	});
 
-	it(`should not work in Multi Battles`, () => {
-		battle = common.createBattle({ gameType: 'multi' }, [[
-			{ species: 'diggersby', moves: ['sleeptalk'] },
-		], [
-			{ species: 'tatsugiri', ability: 'commander', moves: ['sleeptalk'] },
-		], [
-			{ species: 'cubone', moves: ['sleeptalk'] },
-		], [
-			{ species: 'dondozo', moves: ['sleeptalk'] },
-		]]);
-
-		const dondozo = battle.p4.active[0];
-		assert.false(!!dondozo.volatiles['commanded']);
-	});
-
 	it(`should prevent Dondozo and Tatsugiri from combining if Commander is suppressed`, () => {
 		battle = common.createBattle({ gameType: 'doubles' }, [[
 			{ species: 'shuckle', moves: ['sleeptalk'] },

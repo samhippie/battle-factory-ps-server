@@ -42,14 +42,4 @@ describe('Shell Trap', () => {
 		battle.makeChoices('move shelltrap', 'move flail zmove');
 		assert.log(battle, '|Shell Trap|');
 	});
-
-	it('should not Max if hit by a Max move', () => {
-		battle = common.gen(8).createBattle({}, [[
-			{ species: 'Turtonator', moves: ['shelltrap'] },
-		], [
-			{ species: 'Magikarp', moves: ['flail'] },
-		]]);
-		battle.makeChoices('move shelltrap', 'move flail dynamax');
-		assert.log(battle, '|Shell Trap|');
-	});
 });

@@ -1,7 +1,6 @@
 'use strict';
 
 const assert = require('assert').strict;
-const { Dex } = require('../../dist/sim/dex');
 const { TLfor, TLadd } = require('../../dist/sim/dex-text');
 
 describe('Shared TL', () => {
@@ -38,17 +37,6 @@ describe('Shared TL', () => {
 		assert.equal(translate`From ${0} to ${''}`, '/0/');
 		assert.equal(translate`Missing ${false}`, 'Missing false');
 		assert.equal(translate('[OK]'), '[OK]');
-	});
-
-	it('binds domain objects and tables to the requested language', () => {
-		const japanese = TLfor('ja');
-		assert.equal(japanese(Dex.items.get('Leftovers')), Dex.text.get(Dex.items.get('Leftovers'), 'ja').name);
-		const oldDex = Dex.mod('gen3');
-		assert.equal(japanese(oldDex.moves.get('Tackle')), japanese(Dex.moves.get('Tackle')));
-		const move = { ...oldDex.moves.get('Tackle'), shortDesc: 'A mod-specific description.' };
-		assert.equal(japanese(move), japanese(Dex.moves.get('Tackle')));
-		assert.equal(oldDex.text.get(move, 'ja').shortDesc, move.shortDesc);
-		assert.equal(TLfor('en')`English ${0}`, 'English 0');
 	});
 
 	it('resolves named placeholders in context maps across catalogs', () => {

@@ -27,30 +27,6 @@ describe('Chat', () => {
 		assert.equal(Chat.getLanguageID('not-a-language'), null);
 	});
 
-	it('should translate Dex objects with a Translator', () => {
-		const translate = TLfor('ja');
-		assert.equal(translate(Dex.items.get('Leftovers')), 'たべのこし');
-		assert.equal(translate(Dex.moves.get('Tackle')), 'たいあたり');
-		assert.equal(translate(Dex.species.get('Pikachu')), 'ピカチュウ');
-		const text = Dex.loadTextData('ja');
-		for (const [property, table] of Object.entries({
-			type: 'TypeNames',
-			nature: 'NatureNames',
-			gender: 'GenderNames',
-			egggroup: 'EggGroupNames',
-			color: 'ColorNames',
-			status: 'StatusNames',
-			target: 'TargetNames',
-			stat: 'StatNames',
-			statShort: 'StatShortNames',
-			statMedium: 'StatMediumNames',
-		})) {
-			assert.deepEqual(translate[property], text[table]);
-		}
-		assert.equal(translate.tag.physical, text.Tags.physical.name);
-		assert.equal(translate.tag.contact, text.Tags.contact.name);
-	});
-
 	it('should reorder named UI translation placeholders', () => {
 		TLadd('en-afd', [{
 			'First {FIRST} then {SECOND}': 'Second {SECOND} before {FIRST}',

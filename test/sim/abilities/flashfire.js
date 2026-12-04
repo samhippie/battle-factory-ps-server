@@ -56,33 +56,3 @@ describe('Flash Fire', () => {
 		assert.bounded(damage, [54, 65]);
 	});
 });
-
-describe('Flash Fire [Gen 3-4]', () => {
-	afterEach(() => {
-		battle.destroy();
-	});
-
-	it('should activate and grant Fire-type immunity even if the user is frozen in Gen 3', () => {
-		battle = common.gen(3).createBattle([[
-			{ species: 'Arcanine', ability: 'flashfire', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Charizard', ability: 'blaze', moves: ['flamethrower'] },
-		]]);
-		const flashFireMon = battle.p1.active[0];
-		flashFireMon.setStatus('frz');
-		battle.makeChoices();
-		assert.notEqual(flashFireMon.hp, flashFireMon.maxhp);
-	});
-
-	it('should activate and grant Fire-type immunity even if the user is frozen in Gen 4', () => {
-		battle = common.gen(4).createBattle([[
-			{ species: 'Heatran', ability: 'flashfire', moves: ['sleeptalk'] },
-		], [
-			{ species: 'Charizard', ability: 'blaze', moves: ['flamethrower'] },
-		]]);
-		const flashFireMon = battle.p1.active[0];
-		flashFireMon.setStatus('frz');
-		battle.makeChoices();
-		assert.false.fullHP(flashFireMon);
-	});
-});

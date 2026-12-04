@@ -22,21 +22,4 @@ describe('Thousand Waves', () => {
 		battle.makeChoices('move thousandwaves', 'switch 2');
 		assert.species(battle.p2.active[0], 'Starmie');
 	});
-
-	describe('[Gen 7]', () => {
-		it('should trap a non-Ghost-type replacement when the Ghost-type target uses Baton Pass', () => {
-			battle = common.gen(7).createBattle([[
-				{ species: "Smeargle", moves: ['thousandwaves', 'sleeptalk'] },
-			], [
-				{ species: "Dusknoir", moves: ['batonpass'] },
-				{ species: "Starmie", moves: ['sleeptalk'] },
-			]]);
-			battle.makeChoices('move thousandwaves', 'move batonpass');
-			battle.makeChoices('', 'switch 2');
-			assert.species(battle.p2.active[0], 'Starmie');
-			assert(battle.p2.active[0].volatiles['trapped']);
-			assert.trapped(() => battle.makeChoices('move sleeptalk', 'switch 2'));
-			assert.species(battle.p2.active[0], 'Starmie');
-		});
-	});
 });

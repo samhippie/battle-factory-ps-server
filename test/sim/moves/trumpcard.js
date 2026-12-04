@@ -53,24 +53,4 @@ describe('Trump Card', () => {
 
 		assert.deepEqual(basePowers, [80, 200]);
 	});
-
-	it('should work if called via Custap Berry in Gen 4', () => {
-		battle = common.gen(4).createBattle([[
-			{ species: 'Eevee', level: 1, ability: 'runaway', item: 'custapberry', moves: ['trumpcard'] },
-		], [
-			{ species: 'Scizor', ability: 'technician', moves: ['falseswipe'] },
-		]]);
-
-		const basePowers = [];
-		battle.onEvent('BasePower', battle.format, (bp, attacker, defender, move) => {
-			if (move.id === 'trumpcard') {
-				basePowers.push(bp);
-			}
-		});
-
-		battle.makeChoices();
-		battle.makeChoices();
-
-		assert.deepEqual(basePowers, [40, 50]);
-	});
 });

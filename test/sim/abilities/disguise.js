@@ -8,16 +8,6 @@ let battle;
 describe('Disguise', () => {
 	afterEach(() => battle.destroy());
 
-	it('should block damage from one move', () => {
-		battle = common.gen(7).createBattle([[
-			{ species: 'Mimikyu', ability: 'disguise', moves: ['splash'] },
-		], [
-			{ species: 'Mewtwo', ability: 'pressure', moves: ['psystrike'] },
-		]]);
-		assert.false.hurts(battle.p1.active[0], () => battle.makeChoices());
-		assert.hurts(battle.p1.active[0], () => battle.makeChoices());
-	});
-
 	it('should only block damage from the first hit of a move', () => {
 		battle = common.createBattle([[
 			{ species: 'Mimikyu', ability: 'disguise', moves: ['splash'] },
@@ -68,17 +58,6 @@ describe('Disguise', () => {
 		assert.sets(() => pokemon.status, 'psn', () => battle.makeChoices());
 		assert.statStage(pokemon, 'spe', -1);
 		assert.false.fullHP(pokemon);
-	});
-
-	it('should not block secondary effects from damaging moves', () => {
-		battle = common.gen(7).createBattle([[
-			{ species: 'Mimikyu', ability: 'disguise', moves: ['splash'] },
-		], [
-			{ species: 'Pikachu', ability: 'lightningrod', moves: ['nuzzle'] },
-		]]);
-		const pokemon = battle.p1.active[0];
-		assert.sets(() => pokemon.status, 'par', () => battle.makeChoices());
-		assert.fullHP(pokemon);
 	});
 
 	it('should cause Counter to deal 1 damage if it blocks a move', () => {

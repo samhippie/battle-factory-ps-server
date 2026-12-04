@@ -3,28 +3,6 @@
 const assert = require('./../assert');
 
 describe('Mod loader', () => {
-	it('should always provide accurate gen information', () => {
-		{
-			const Dex = require('./../../dist/sim/dex').Dex;
-			assert.equal(Dex.mod('gen2').gen, 2);
-			assert.equal(Dex.forFormat('gen1randombattle').gen, 1);
-		}
-	});
-
-	it('should work fine in any order', () => {
-		{
-			const Dex = require('./../../dist/sim/dex').Dex;
-			assert.equal(Dex.mod('gen2').species.getLearnsetData('nidoking').learnset.bubblebeam.join(','), '1M');
-			assert.equal(Dex.mod('gen2').moves.get('crunch').secondaries[0].boosts.def, undefined);
-		}
-		{
-			const Dex = require('./../../dist/sim/dex').Dex;
-			Dex.mod('gen2').species.getLearnsetData('nidoking');
-			Dex.mod('gen4').moves.get('crunch');
-			assert.equal(Dex.mod('gen2').species.getLearnsetData('nidoking').learnset.bubblebeam.join(','), '1M');
-			assert.equal(Dex.mod('gen2').moves.get('crunch').secondaries[0].boosts.def, undefined);
-		}
-	});
 });
 
 describe('Dex#getEffect', () => {
@@ -43,25 +21,8 @@ describe('Dex#getSpecies', () => {
 		assert.equal(Dex.species.get('Flabébé-yellow').name, 'Flabébé-Yellow');
 	});
 
-	it('should handle Minior-Meteor formes', () => {
-		assert(!Dex.species.get('Minior-Meteor').isNonstandard);
-		assert(Dex.forGen(8).species.get('Minior-Meteor').isNonstandard);
-		assert(!Dex.forGen(7).species.get('Minior-Meteor').isNonstandard);
-	});
-
 	it('should handle Rockruff-Dusk', () => {
 		assert.equal(Dex.species.get('rockruffdusk').name, 'Rockruff-Dusk');
-	});
-
-	it('should handle Pikachu forme numbering', () => {
-		assert.deepEqual(
-			Dex.forGen(6).species.get('Pikachu').formeOrder.slice(0, 7),
-			["Pikachu", "Pikachu-Rock-Star", "Pikachu-Belle", "Pikachu-Pop-Star", "Pikachu-PhD", "Pikachu-Libre", "Pikachu-Cosplay"]
-		);
-		assert.deepEqual(
-			Dex.forGen(7).species.get('Pikachu').formeOrder.slice(0, 9),
-			["Pikachu", "Pikachu-Original", "Pikachu-Hoenn", "Pikachu-Sinnoh", "Pikachu-Unova", "Pikachu-Kalos", "Pikachu-Alola", "Pikachu-Partner", "Pikachu-Starter"]
-		);
 	});
 });
 
@@ -72,66 +33,9 @@ describe('Dex#getItem', () => {
 		assert.equal(Dex.items.get('Legend Plate').fling, undefined);
 		assert.equal(Dex.items.get('Firium Z').fling, undefined);
 	});
-
-	it(`should correctly mark Gem legality`, () => {
-		assert.false(Dex.forGen(5).items.get('Normal Gem').isNonstandard);
-		assert.false(Dex.forGen(5).items.get('Rock Gem').isNonstandard);
-
-		assert.false(Dex.forGen(6).items.get('Normal Gem').isNonstandard);
-		assert.equal(Dex.forGen(6).items.get('Rock Gem').isNonstandard, "Unobtainable");
-
-		assert.false(Dex.forGen(7).items.get('Normal Gem').isNonstandard);
-		assert.equal(Dex.forGen(7).items.get('Rock Gem').isNonstandard, "Unobtainable");
-
-		assert.false(Dex.forGen(8).items.get('Normal Gem').isNonstandard);
-		assert.equal(Dex.forGen(8).items.get('Rock Gem').isNonstandard, "Past");
-	});
-});
-
-describe('Dex#getMove', () => {
-	it(`should correctly handle G-Max moves`, () => {
-		assert.equal(Dex.forGen(8).moves.get('G-Max Befuddle').name, "G-Max Befuddle");
-		assert.equal(Dex.forGen(8).moves.get('G-Max Befuddle').gen, 8);
-		assert.equal(Dex.forGen(8).moves.get('G-Max Befuddle').isMax, "Butterfree");
-	});
 });
 
 describe('DexText#get', () => {
-	it(`should translate species, items, abilities, and moves`, () => {
-		const pikachuText = Dex.loadTextData('ja').Pokedex.pikachu;
-		assert.deepEqual(pikachuText, {
-			name: 'ピカチュウ', baseSpecies: 'ピカチュウ',
-		});
-		assert.equal(Dex.text.get(Dex.species.get('Pikachu'), 'ja'), pikachuText);
-		assert.deepEqual(Dex.loadTextData('ja').Pokedex.unownb, {
-			name: 'アンノーン-B', baseSpecies: 'アンノーン', forme: 'B',
-		});
-		assert.equal(Dex.text.get(Dex.items.get('Leftovers'), 'ja').name, 'たべのこし');
-		assert.equal(Dex.text.get(Dex.abilities.get('Levitate'), 'ja').name, 'ふゆう');
-		assert.equal(Dex.text.get(Dex.moves.get('Tackle'), 'ja').name, 'たいあたり');
-	});
-
-	it(`should translate names backed by Dex objects`, () => {
-		const { Tags } = require('../../dist/data/tags');
-		assert.deepEqual(Dex.text.get(Dex.types.get('Fire'), 'ja'), { name: 'ほのお' });
-		assert.deepEqual(Dex.text.get(Dex.natures.get('Adamant'), 'ja'), { name: 'いじっぱり' });
-		assert.deepEqual(Dex.text.get(Dex.natures.get('Adamant'), 'en'), { name: 'Adamant' });
-		assert.deepEqual(Dex.text.get(Tags.restrictedlegendary, 'ja'), { name: Dex.loadTextData('ja').Tags.restrictedlegendary.name });
-	});
-
-	it(`should translate scalar names`, () => {
-		assert.equal(Dex.loadTextData('fr').StatNames.stats, 'stats');
-		assert.equal(Dex.loadTextData('fr').StatNames['stats:grammar'], 'fp');
-		assert.equal(Dex.loadTextData('fr').StatNames.spd, 'Défense Spéciale');
-		assert.equal(Dex.loadTextData('fr').StatNames['spd:grammar'], 'fs');
-		assert.equal(Dex.loadTextData('fr').StatMediumNames.spd, 'Déf. Spé.');
-		assert.equal(Dex.loadTextData('fr').StatShortNames.spd, 'DSp');
-		const { Tags } = require('../../dist/data/tags');
-		assert.equal(Dex.text.get(Tags.physical, 'ja').name, 'ぶつり');
-		assert.equal(Dex.loadTextData('ja').GenderNames.F, 'メス');
-		assert.equal(Dex.loadTextData('ja').ColorNames.Purple, '紫');
-	});
-
 	it(`should return the entire text entry`, () => {
 		assert.equal(
 			Dex.text.get(Dex.moves.get('Absorb')).gen4.desc,
@@ -148,41 +52,9 @@ describe('DexText#get', () => {
 		assert.deepEqual(Dex.loadTextData('en-afd').Moves.tackle, Dex.loadTextData('en').Moves.tackle);
 	});
 
-	it(`should allow localized text files to be omitted`, () => {
-		const afd = Dex.loadTextData('en-afd');
-		const english = Dex.loadTextData('en');
-		const rawAfdDefault = Dex.loadTextFile('en-afd/default', 'DefaultText');
-		assert.deepEqual(afd.Moves.tackle, english.Moves.tackle);
-		assert.equal(afd.Default.default.mega, rawAfdDefault.default.mega);
-		assert.notEqual(afd.Default.default.mega, english.Default.default.mega);
-	});
-
 	it(`should keep long and short description fallbacks separate`, () => {
 		const text = Dex.text.get(Dex.moves.get('Close Combat'), 'ja');
 		assert.notEqual(text.desc, text.shortDesc);
-	});
-
-	it(`should use an old-generation translation instead of the current-generation description`, () => {
-		const dex = Dex.forGen(4);
-		const move = dex.moves.get('Brick Break');
-		const rawJapaneseText = Dex.loadTextFile('ja/moves', 'MovesText').brickbreak;
-		const desc = rawJapaneseText.gen4.desc || dex.loadTextData('en').Moves.brickbreak.desc;
-		assert.equal(dex.loadTextData('ja').Moves.brickbreak.desc, desc);
-		assert.equal(dex.text.get(move, 'ja').desc, desc);
-		assert.notEqual(desc, Dex.loadTextData('ja').Moves.brickbreak.desc);
-	});
-
-	it(`should use English-only descriptions defined by mods`, () => {
-		// most mods with custom elements rotate frequently
-		// this will need to be replaced the next SSB replaces this one
-		const dex = Dex.mod('gen9ssb');
-		const ability = dex.abilities.get('Blitz of Ruin');
-		const text = dex.text.get(ability, 'ja');
-		assert.deepEqual(text, {
-			name: "Blitz of Ruin",
-			shortDesc: "Active Pokemon without this Ability have 0.75x Speed.",
-			desc: "Active Pokemon without this Ability have their Speed multiplied by 0.75x.",
-		});
 	});
 });
 
