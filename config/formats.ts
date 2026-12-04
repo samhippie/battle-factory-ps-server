@@ -8,9 +8,9 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 	},
 	{
 		name: "[Gen 9] Frontier Battle Factory",
-		desc: `Single-player Battle Frontier-style Battle Factory against an AI trainer. Start a run with <code>/factory</code>.`,
+		desc: `Single-player Battle Frontier-style Battle Factory against an AI trainer.`,
 		mod: 'gen9',
-		// Teams are supplied by the battle-factory chat plugin; this format is never laddered or challenged directly.
+		// Teams come from factory/ (see FactoryBattleRunner); this format is never laddered or challenged directly.
 		team: 'optional',
 		searchShow: false,
 		challengeShow: false,
@@ -20,10 +20,10 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 	},
 	{
 		name: "[Gen 9] Frontier Battle Factory Doubles",
-		desc: `Single-player Battle Frontier-style Battle Factory in double battles against an AI trainer. Start a run with <code>/factory</code>.`,
+		desc: `Single-player Battle Frontier-style Battle Factory in double battles against an AI trainer.`,
 		mod: 'gen9',
 		gameType: 'doubles',
-		// Teams are supplied by the battle-factory chat plugin; this format is never laddered or challenged directly.
+		// Teams come from factory/ (see FactoryBattleRunner); this format is never laddered or challenged directly.
 		team: 'optional',
 		searchShow: false,
 		challengeShow: false,
