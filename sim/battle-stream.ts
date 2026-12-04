@@ -9,7 +9,8 @@
  * @license MIT
  */
 
-import { Streams, Utils } from '../lib';
+import * as Streams from '../lib/streams';
+import { Utils } from '../lib/utils';
 import { Teams } from './teams';
 import { Battle, extractChannelMessages } from './battle';
 import type { ChoiceRequest } from './side';

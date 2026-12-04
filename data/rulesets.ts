@@ -485,8 +485,8 @@ export const Rulesets: import('../sim/dex-formats').FormatDataTable = {
 		name: 'PotD',
 		desc: "Forces the Pokemon of the Day onto every random team",
 		onBegin() {
-			if (global.Config?.potd) {
-				this.add('rule', "Pokemon of the Day: " + this.dex.species.get(global.Config.potd).name);
+			if ((globalThis as AnyObject).Config?.potd) {
+				this.add('rule', "Pokemon of the Day: " + this.dex.species.get((globalThis as AnyObject).Config.potd).name);
 			}
 		},
 	},

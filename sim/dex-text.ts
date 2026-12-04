@@ -4,7 +4,6 @@
  *
  * @license MIT
  */
-import * as path from 'path';
 import {
 	OTHER_NAME_TABLES, toID,
 	type EffectText, type ModdedEffectText, type OtherNameTable, type TextEffect, type TextLanguage,
@@ -12,7 +11,8 @@ import {
 import type { DexTable } from './dex';
 import type { TagData } from '../data/tags';
 
-const TEXT_DIR = path.resolve(__dirname, '../data/text');
+/** Resolved only when text is first loaded (the battle engine itself never needs it) */
+const textDir = () => `${__dirname}/../data/text`;
 
 interface RawTextTableData extends Record<OtherNameTable, DexTable<TranslationString>> {
 	Abilities: DexTable<AbilityText>;
@@ -64,7 +64,7 @@ export class DexText {
 	static loadTextFile(
 		name: string, exportName: string, optional = false
 	): DexTable<MoveText | ItemText | AbilityText | TranslationString> {
-		const filePath = `${TEXT_DIR}/${name}`;
+		const filePath = `${textDir()}/${name}`;
 		if (optional) {
 			try {
 				require.resolve(filePath);

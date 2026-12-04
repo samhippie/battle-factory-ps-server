@@ -31,7 +31,7 @@ const findFilesForPath = path => {
 		// traverse, databases adds/removes files which can lead to a filesystem
 		// race between readdirSync and statSync. Please, at some point someone
 		// fix this function to be more robust.
-		if (cur.includes('node_modules') || cur.includes("/logs") || cur.includes("/databases")) continue;
+		if (cur.includes('node_modules') || cur.includes("/logs")) continue;
 		if (fs.statSync(cur).isDirectory()) {
 			out.push(...findFilesForPath(cur));
 		} else if (shouldBeCompiled(cur)) {
@@ -50,7 +50,6 @@ exports.transpile = decl => {
 		tsconfig: './tsconfig.json',
 		sourcemap: true,
 	});
-	fs.copyFileSync('./config/config-example.js', './dist/config/config-example.js');
 	copyOverDataJSON();
 
 	// NOTE: replace is asynchronous - add additional replacements for the same path in one call instead of making multiple calls.

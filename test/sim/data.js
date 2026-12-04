@@ -1,7 +1,6 @@
 'use strict';
 
 const assert = require('./../assert');
-const fs = require('fs');
 
 describe('Dex data', () => {
 	it('should have valid Pokedex entries', () => {
@@ -154,9 +153,7 @@ describe('Dex data', () => {
 	});
 
 	it('should have unique Pokedex names and formes within each species', () => {
-		const languages = ['en', ...fs.readdirSync(`${Dex.dataDir}/text`, { withFileTypes: true })
-			.filter(entry => entry.isDirectory())
-			.map(entry => entry.name)];
+		const languages = ['en']; // only the English text is kept
 		for (const language of languages) {
 			const text = Dex.loadTextData(language).Pokedex;
 			const speciesValues = new Map();
@@ -183,9 +180,7 @@ describe('Dex data', () => {
 	});
 
 	it.skip('should only have necessary baseSpecies text on base species entries', () => {
-		const languages = ['en', ...fs.readdirSync(`${Dex.dataDir}/text`, { withFileTypes: true })
-			.filter(entry => entry.isDirectory())
-			.map(entry => entry.name)];
+		const languages = ['en']; // only the English text is kept
 		for (const language of languages) {
 			const path = language === 'en' ? 'pokedex' : `${language}/pokedex`;
 			const rawText = Dex.loadTextFile(path, 'PokedexText', language !== 'en');

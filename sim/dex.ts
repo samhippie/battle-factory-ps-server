@@ -26,9 +26,6 @@
  * @license MIT
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
-
 import * as Data from './dex-data';
 import { type OtherNameTable, type TextLanguage } from './dex-data';
 import { Condition, DexConditions } from './dex-conditions';
@@ -42,8 +39,6 @@ import { Utils } from '../lib/utils';
 import { Tags } from '../data/tags';
 
 const BASE_MOD = 'gen9' as ID;
-const DATA_DIR = path.resolve(__dirname, '../data');
-const MODS_DIR = path.resolve(DATA_DIR, './mods');
 
 const dexes: { [mod: string]: ModdedDex } = Object.create(null);
 
@@ -53,19 +48,23 @@ const DATA_TYPES = [
 ] as const;
 type DataType = typeof DATA_TYPES[number];
 
-const DATA_FILES = {
-	Abilities: 'abilities',
-	Rulesets: 'rulesets',
-	FormatsData: 'formats-data',
-	Items: 'items',
-	Learnsets: 'learnsets',
-	Moves: 'moves',
-	Natures: 'natures',
-	Pokedex: 'pokedex',
-	PokemonGoData: 'pokemongo',
-	Scripts: 'scripts',
-	Conditions: 'conditions',
-	TypeChart: 'typechart',
+/**
+ * This fork only has the base (gen 9) data and no mods, so the data files are loaded with static
+ * `require`s, which also lets a bundler include them for the browser.
+ */
+const DATA_LOADERS: { [k in DataType]: () => AnyObject } = {
+	Abilities: () => require('../data/abilities'),
+	Rulesets: () => require('../data/rulesets'),
+	FormatsData: () => require('../data/formats-data'),
+	Items: () => require('../data/items'),
+	Learnsets: () => require('../data/learnsets'),
+	Moves: () => require('../data/moves'),
+	Natures: () => require('../data/natures'),
+	Pokedex: () => require('../data/pokedex'),
+	PokemonGoData: () => require('../data/pokemongo'),
+	Scripts: () => require('../data/scripts'),
+	Conditions: () => require('../data/conditions'),
+	TypeChart: () => require('../data/typechart'),
 };
 
 /** Unfortunately we do for..in too much to want to deal with the casts */
@@ -110,7 +109,6 @@ export class ModdedDex {
 	readonly name = "[ModdedDex]";
 	readonly isBase: boolean;
 	readonly currentMod: string;
-	readonly dataDir: string;
 
 	readonly toID = Data.toID;
 
@@ -141,7 +139,6 @@ export class ModdedDex {
 	constructor(mod = 'base') {
 		this.isBase = (mod === 'base');
 		this.currentMod = mod;
-		this.dataDir = (this.isBase ? DATA_DIR : MODS_DIR + '/' + this.currentMod);
 
 		this.dataCache = null;
 		this.textCache = {};
@@ -444,22 +441,13 @@ export class ModdedDex {
 		return searchResults;
 	}
 
-	loadDataFile(basePath: string, dataType: DataType): AnyObject | void {
-		try {
-			const filePath = basePath + DATA_FILES[dataType];
-			const dataObject = require(filePath);
-			if (!dataObject || typeof dataObject !== 'object') {
-				throw new TypeError(`${filePath}, if it exists, must export a non-null object`);
-			}
-			if (dataObject[dataType]?.constructor?.name !== 'Object') {
-				throw new TypeError(`${filePath}, if it exists, must export an object whose '${dataType}' property is an Object`);
-			}
-			return dataObject[dataType];
-		} catch (e: any) {
-			if (e.code !== 'MODULE_NOT_FOUND' && e.code !== 'ENOENT') {
-				throw e;
-			}
+	loadDataFile(dataType: DataType): AnyObject | void {
+		if (!this.isBase) throw new Error(`Mod ${this.currentMod} does not exist`);
+		const dataObject = DATA_LOADERS[dataType]();
+		if (dataObject[dataType]?.constructor?.name !== 'Object') {
+			throw new TypeError(`The ${dataType} data file must export an object whose '${dataType}' property is an Object`);
 		}
+		return dataObject[dataType];
 	}
 
 	loadTextFile(
@@ -472,10 +460,7 @@ export class ModdedDex {
 		if (!this.isBase) throw new Error(`This must be called on the base Dex`);
 		if (this.modsLoaded) return this;
 
-		// this fork only has gen 9 (the base data), so there may be no mods folder at all
-		for (const mod of fs.existsSync(MODS_DIR) ? fs.readdirSync(MODS_DIR) : []) {
-			dexes[mod] = new ModdedDex(mod);
-		}
+		// this fork only has gen 9 (the base data) and no mods
 		this.modsLoaded = true;
 
 		return this;
@@ -591,7 +576,7 @@ export class ModdedDex {
 	loadAliases(): NonNullable<ModdedDex['aliases']> {
 		if (!this.isBase) return Dex.loadAliases();
 		if (this.aliases) return this.aliases;
-		const exported = require(path.resolve(DATA_DIR, 'aliases'));
+		const exported = require('../data/aliases');
 		const aliases = new Map<ID, ID>();
 		for (const [alias, target] of Object.entries(exported.Aliases)) {
 			aliases.set(alias as ID, toID(target));
@@ -686,9 +671,7 @@ export class ModdedDex {
 		dexes['base'].includeMods();
 		const dataCache: { [k in keyof DexTableData]?: any } = {};
 
-		const basePath = this.dataDir + '/';
-
-		const Scripts = this.loadDataFile(basePath, 'Scripts') || {};
+		const Scripts = this.loadDataFile('Scripts') || {};
 		// We want to inherit most of Scripts but not this.
 		const init = Scripts.init;
 		this.parentMod = this.isBase ? '' : (Scripts.inherit || 'base');
@@ -708,7 +691,7 @@ export class ModdedDex {
 			this.includeFormats();
 		}
 		for (const dataType of DATA_TYPES) {
-			dataCache[dataType] = this.loadDataFile(basePath, dataType);
+			dataCache[dataType] = this.loadDataFile(dataType);
 			if (dataType === 'Rulesets' && !parentDex) {
 				for (const format of this.formats.all()) {
 					dataCache.Rulesets[format.id] = { ...format, ruleTable: null };

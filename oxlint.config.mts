@@ -12,7 +12,6 @@ export default configure({
 		'logs/',
 		'node_modules/',
 		'dist/',
-		'server/global-variables.d.ts',
 	],
 	overrides: [
 		{
@@ -155,10 +154,6 @@ export default configure({
 			// Don't run Stylistic on learnsets
 			rules: Object.fromEntries(Object.keys(configs.ts.rules)
 				.filter(rule => rule.startsWith('@stylistic/')).map(rule => [rule, 'off'])),
-		},
-		{
-			files: ['server/chat-commands/core.ts', 'server/chat-commands/moderation.ts'],
-			rules: { 'no-else-return': 'error' },
 		},
 	],
 });

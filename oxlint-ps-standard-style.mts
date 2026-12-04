@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /**
  * Pokemon Showdown standard style
  *

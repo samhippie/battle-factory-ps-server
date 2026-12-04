@@ -1,5 +1,5 @@
 import { Dex, toID } from '../../../sim/dex';
-import { Utils } from '../../../lib';
+import { Utils } from '../../../lib/utils';
 import { PRNG, type PRNGSeed } from '../../../sim/prng';
 import { type RuleTable } from '../../../sim/dex-formats';
 
@@ -1763,7 +1763,7 @@ export class RandomTeams {
 		const getGen = (s: Species) => (s.baseSpecies === 'Greninja' ? 6 : s.gen);
 
 		// PotD stuff
-		const potdName = (ruleTable.has('potd') && global.Config?.potd) || null;
+		const potdName = (ruleTable.has('potd') && (globalThis as AnyObject).Config?.potd) || null;
 		const potd = potdName ? this.dex.species.get(potdName) : null;
 
 		const baseFormes: { [k: string]: number } = {};
