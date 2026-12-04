@@ -16,8 +16,8 @@ import { BATTLES_PER_ROUND, describeTeamStyle, MODES, tierLabel } from './sets';
 
 /** The `FactoryChallenge` methods the page may call */
 export const FACTORY_ACTIONS = [
-	'start', 'toggleRental', 'confirmTeam', 'moveToLead', 'startBattle', 'selectSwapOut', 'takeFromDefeated',
-	'keepTeam', 'abandon',
+	'start', 'toggleRental', 'confirmTeam', 'startBattle', 'selectSwapOut', 'takeFromDefeated', 'keepTeam',
+	'abandon',
 ] as const;
 export type FactoryAction = typeof FACTORY_ACTIONS[number];
 

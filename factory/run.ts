@@ -2,8 +2,11 @@
  * Battle Factory: a challenge ("run") and the player's records.
  *
  * - Rent 3 of 6 random Pokémon (in doubles too, like the original: two lead and one waits in the back).
- * - Battle a series of AI trainers. Each round is 7 battles; after each win you may swap one of your
- *   Pokémon for one of the defeated trainer's.
+ * - Your Pokémon battle in the order you rented them, as in Emerald: there's no reordering, and a
+ *   swapped-in Pokémon takes the place of the one it replaces.
+ * - Battle a series of AI trainers. Each round is 7 battles; after each win (but the 7th) you hear about
+ *   the next opponent and may swap one of your Pokémon for one of the defeated trainer's, or keep your
+ *   team.
  * - Each new round you rent a fresh team from a stronger pool (singles: PU -> NU -> RU -> UU -> OU ->
  *   Uber; doubles: Class E -> D -> C -> B -> A -> S), and the trainers get smarter. The Factory Head
  *   waits at battles 21 and 42.
@@ -34,7 +37,7 @@ export interface FactoryRun {
 	rentals: PokemonSet[];
 	/** Indices into `rentals` picked so far, in pick order */
 	picks: number[];
-	/** The current team; the first Pokémon (first two in doubles) lead */
+	/** The current team, in rental order; the first Pokémon (first two in doubles) lead */
 	team: PokemonSet[];
 	/** The next (or current) opponent */
 	trainer: FactoryTrainer | null;
@@ -101,6 +104,9 @@ export function loadSave(data: unknown): FactorySave {
 	}
 	if (raw.run && typeof raw.run === 'object' && MODES[raw.run.mode]) {
 		save.run = { ...raw.run, symbolEarned: raw.run.symbolEarned ?? null, notice: raw.run.notice ?? '' };
+		// saves from before the next trainer was chosen at the swap: the trainer there is the defeated one
+		const run = save.run;
+		if (run.phase === 'swap' && run.trainer && run.trainer.name === run.defeated?.name) run.trainer = null;
 	}
 	return save;
 }
@@ -189,14 +195,6 @@ export class FactoryChallenge {
 		run.notice = '';
 	}
 
-	/** Move the Pokémon at `index` to the front of the team */
-	moveToLead(index: number) {
-		const run = this.requireRun('prep');
-		if (!run.team[index]) throw new FactoryError(`Invalid team slot.`);
-		const [set] = run.team.splice(index, 1);
-		run.team.unshift(set);
-	}
-
 	startBattle(): FactoryBattleSetup {
 		const run = this.requireRun('prep');
 		run.phase = 'battle';
@@ -248,8 +246,9 @@ export class FactoryChallenge {
 			this.newRentals(run);
 		} else {
 			run.notice = trainer.isHead ? `You defeated the Factory Head!` : `You defeated ${trainer.name}!`;
+			// like Emerald, the next opponent is known (as hints) before the player decides on a swap
+			this.prepareNextTrainer(run);
 			run.defeated = trainer;
-			run.swapOut = null;
 			run.phase = 'swap';
 		}
 	}
@@ -281,13 +280,13 @@ export class FactoryChallenge {
 		// the new Pokémon takes the old one's place in the lineup
 		run.team[run.swapOut] = { ...incoming };
 		run.swaps++;
-		this.prepareNextTrainer(run);
+		this.finishSwap(run);
 		run.notice = `You traded ${speciesName(outgoing)} for ${speciesName(incoming)}.`;
 	}
 
 	keepTeam() {
 		const run = this.requireRun('swap');
-		this.prepareNextTrainer(run);
+		this.finishSwap(run);
 		run.notice = '';
 	}
 
@@ -309,6 +308,16 @@ export class FactoryChallenge {
 
 	private prepareNextTrainer(run: FactoryRun) {
 		run.trainer = generateTrainer(run.wins + 1, run.team.map(set => set.species), this.prng, run.mode);
+		run.defeated = null;
+		run.swapOut = null;
+		run.phase = 'prep';
+	}
+
+	private finishSwap(run: FactoryRun) {
+		if (!run.trainer) {
+			this.prepareNextTrainer(run);
+			return;
+		}
 		run.defeated = null;
 		run.swapOut = null;
 		run.phase = 'prep';

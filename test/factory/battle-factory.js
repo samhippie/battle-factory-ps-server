@@ -133,22 +133,26 @@ describe('Battle Factory', () => {
 			challenge.toggleRental(0);
 			assert.deepEqual(run.picks, []);
 			assert.throws(() => challenge.confirmTeam(), Factory.FactoryError);
-			rentFirst(challenge);
+			// the team battles in pick order, so the first pick leads
+			const rentals = run.rentals;
+			for (const i of [4, 1, 2]) challenge.toggleRental(i);
+			challenge.confirmTeam();
 			assert.equal(run.phase, 'prep');
-			assert.equal(run.team.length, 3);
+			assert.deepEqual(run.team, [rentals[4], rentals[1], rentals[2]]);
 			assert(run.trainer && !run.trainer.isHead);
-
-			const lead = run.team[2];
-			challenge.moveToLead(2);
-			assert.equal(run.team[0], lead);
 
 			const setup = challenge.startBattle();
 			assert.equal(setup.battleNumber, 1);
 			assert.equal(setup.formatid, Sets.FORMAT_ID);
 			assert.throws(() => challenge.abandon(), Factory.FactoryError);
+			const firstTrainer = run.trainer;
 			challenge.finishBattle(true);
 			assert.equal(run.phase, 'swap');
 			assert.equal(run.wins, 1);
+			// the next opponent is already chosen, so the swap screen can hint at it
+			assert.equal(run.defeated, firstTrainer);
+			assert(run.trainer && run.trainer !== firstTrainer);
+			const nextTrainer = run.trainer;
 
 			assert.throws(() => challenge.takeFromDefeated(0), Factory.FactoryError);
 			challenge.selectSwapOut(1);
@@ -159,6 +163,7 @@ describe('Battle Factory', () => {
 			assert.equal(run.team[1].species, incoming.species);
 			assert.equal(run.swaps, 1);
 			assert.equal(run.phase, 'prep');
+			assert.equal(run.trainer, nextTrainer);
 			assert.equal(challenge.save.records.singles.best, 1);
 		});
 
@@ -212,6 +217,17 @@ describe('Battle Factory', () => {
 			assert.equal(reloaded.run.phase, 'prep');
 			assert.deepEqual(reloaded.run.trainer, trainer);
 			assert(reloaded.run.notice.includes('interrupted'));
+
+			// a save from before the next trainer was picked at the swap gets one when the swap ends
+			reloaded.startBattle();
+			reloaded.finishBattle(true);
+			const old = JSON.parse(JSON.stringify(reloaded.save));
+			old.run.trainer = old.run.defeated;
+			const migrated = new Factory.FactoryChallenge(Factory.loadSave(old), new PRNG([2, 2, 2, 2]));
+			assert.equal(migrated.run.trainer, null);
+			migrated.keepTeam();
+			assert.equal(migrated.run.phase, 'prep');
+			assert(migrated.run.trainer && migrated.run.trainer.name !== old.run.defeated.name);
 
 			assert.deepEqual(Factory.loadSave('garbage'), Factory.emptySave());
 			assert.deepEqual(Factory.loadSave({ run: { mode: 'nonsense' } }).run, null);
