@@ -1729,6 +1729,31 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 		ruleset: ['Flat Rules', 'VGC Timer'],
 	},
 	{
+		name: "[Gen 9] Frontier Battle Factory",
+		desc: `Single-player Battle Frontier-style Battle Factory against an AI trainer. Start a run with <code>/factory</code>.`,
+		mod: 'gen9',
+		// Teams are supplied by the battle-factory chat plugin; this format is never laddered or challenged directly.
+		team: 'optional',
+		searchShow: false,
+		challengeShow: false,
+		tournamentShow: false,
+		rated: false,
+		ruleset: ['Sleep Clause Mod', 'HP Percentage Mod', 'Cancel Mod', 'Endless Battle Clause', 'Species Clause'],
+	},
+	{
+		name: "[Gen 9] Frontier Battle Factory Doubles",
+		desc: `Single-player Battle Frontier-style Battle Factory in double battles against an AI trainer. Start a run with <code>/factory</code>.`,
+		mod: 'gen9',
+		gameType: 'doubles',
+		// Teams are supplied by the battle-factory chat plugin; this format is never laddered or challenged directly.
+		team: 'optional',
+		searchShow: false,
+		challengeShow: false,
+		tournamentShow: false,
+		rated: false,
+		ruleset: ['HP Percentage Mod', 'Cancel Mod', 'Endless Battle Clause', 'Species Clause'],
+	},
+	{
 		name: "[Gen 9] Draft Factory",
 		desc: `Randomized matchups sourced from various 6v6 singles draft leagues.`,
 		mod: 'gen9',
