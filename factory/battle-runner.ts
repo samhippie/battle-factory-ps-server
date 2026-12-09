@@ -11,7 +11,7 @@ import type { PRNGSeed } from '../sim/prng';
 import { Teams } from '../sim/teams';
 import type { FactoryAI } from './ai';
 import { createFactoryAI } from './ai-doubles';
-import { MODES, type FactoryMode, type FactoryTrainer } from './sets';
+import { MODES, teamWithIVs, type FactoryMode, type FactoryTrainer } from './sets';
 
 export interface FactoryBattleOptions {
 	mode: FactoryMode;
@@ -61,7 +61,9 @@ export class FactoryBattleRunner {
 		if (options.seed) start.seed = options.seed;
 		const p1: AnyObject = { name: this.playerName, team: Teams.pack(playerTeam) };
 		if (options.playerAvatar) p1.avatar = options.playerAvatar;
-		const p2 = { name: trainer.name, avatar: trainer.avatar, team: Teams.pack(trainer.team) };
+		// trainers' Pokémon battle with the IVs for this point of the run; the sets they show stay as they are
+		const p2Team = Teams.pack(teamWithIVs(trainer.team, trainer.ivs));
+		const p2 = { name: trainer.name, avatar: trainer.avatar, team: p2Team };
 		void this.streams.omniscient.write(
 			`>start ${JSON.stringify(start)}\n>player p1 ${JSON.stringify(p1)}\n>player p2 ${JSON.stringify(p2)}`
 		);

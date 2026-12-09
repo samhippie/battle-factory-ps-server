@@ -83,13 +83,58 @@ export function isHeadBattle(battleNumber: number) {
 	return HEAD_BATTLES.includes(battleNumber);
 }
 
-/** AI skill: 1 = rookie trainers, 3 = sharp veterans, 4 = Factory Head */
+/** Whether this is the last (7th) battle of its round, which is a step harder than the rest */
+export function isRoundFinale(battleNumber: number) {
+	return battleNumber % BATTLES_PER_ROUND === 0;
+}
+
+/**
+ * AI skill level for normal trainers in each round; the last entry repeats forever. The 7th battle
+ * of each round plays one level higher, and the Factory Head always plays at the top level.
+ * Like the Battle Frontier, early rounds are forgiving and the AI keeps improving for several
+ * rounds (Emerald's Factory trainers pick moves at random in rounds 1-2, avoid bad moves in
+ * rounds 3-4 and use the full AI from round 5; its Factory Head always uses the full AI).
+ */
+export const ROUND_SKILL = [1, 2, 3, 3, 4, 4] as const;
+export const HEAD_SKILL = 6;
+
+/** AI skill: 1 = rookie trainers ... 6 = Factory Head (see AI_SKILLS in ai.ts) */
 export function difficultyForBattle(battleNumber: number) {
-	if (isHeadBattle(battleNumber)) return 4;
+	if (isHeadBattle(battleNumber)) return HEAD_SKILL;
 	const round = roundForBattle(battleNumber);
-	if (round <= 1) return 1;
-	if (round <= 3) return 2;
-	return 3;
+	const base = ROUND_SKILL[Math.min(round, ROUND_SKILL.length) - 1];
+	return isRoundFinale(battleNumber) ? base + 1 : base;
+}
+
+/**
+ * IVs for normal trainers' Pokémon in each round, [usual, 7th battle], from Emerald's Battle Factory
+ * (the last entry repeats forever). Rentals always have full IVs, so early trainers are a little
+ * weaker than you. The Factory Head uses the usual IVs from two rounds ahead, as in Emerald.
+ */
+export const ROUND_IVS: readonly (readonly [number, number])[] = [
+	[3, 6], [6, 9], [9, 12], [12, 15], [15, 18], [21, 31], [31, 31],
+];
+
+export function ivsForBattle(battleNumber: number) {
+	const round = roundForBattle(battleNumber);
+	const row = (r: number) => ROUND_IVS[Math.min(r, ROUND_IVS.length) - 1];
+	if (isHeadBattle(battleNumber)) return row(round + 2)[0];
+	return row(round)[isRoundFinale(battleNumber) ? 1 : 0];
+}
+
+/**
+ * A trainer's team as it battles: every IV is lowered to the trainer's IV level. IVs the set
+ * already keeps lower on purpose (0 Speed for Trick Room, 0 Attack on special attackers) stay.
+ */
+export function teamWithIVs(team: PokemonSet[], ivs: number | undefined): PokemonSet[] {
+	if (ivs === undefined || ivs >= 31) return team;
+	return team.map(set => {
+		const capped = fillStats(set.ivs, 31);
+		for (const stat in capped) {
+			capped[stat as keyof StatsTable] = Math.min(capped[stat as keyof StatsTable], ivs);
+		}
+		return { ...set, ivs: capped };
+	});
 }
 
 function fillStats(partial: Partial<StatsTable> | undefined, fallback: number): StatsTable {
@@ -343,6 +388,8 @@ export interface FactoryTrainer {
 	isHead: boolean;
 	tier: FactoryTier;
 	difficulty: number;
+	/** IV level of the team in battle (see ivsForBattle); missing in saves from before IVs scaled */
+	ivs?: number;
 	team: PokemonSet[];
 }
 
@@ -358,14 +405,14 @@ export function generateTrainer(
 		return {
 			name: `Factory Head Corin`,
 			avatar: 'scientist-gen4',
-			isHead, tier, difficulty: difficultyForBattle(battleNumber), team,
+			isHead, tier, difficulty: difficultyForBattle(battleNumber), ivs: ivsForBattle(battleNumber), team,
 		};
 	}
 	const cls = prng.sample(TRAINER_CLASSES);
 	return {
 		name: `${cls.title} ${prng.sample(TRAINER_NAMES)}`,
 		avatar: prng.sample(cls.avatars),
-		isHead, tier, difficulty: difficultyForBattle(battleNumber), team,
+		isHead, tier, difficulty: difficultyForBattle(battleNumber), ivs: ivsForBattle(battleNumber), team,
 	};
 }
 

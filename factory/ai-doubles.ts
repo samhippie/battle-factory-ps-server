@@ -292,10 +292,11 @@ export class DoublesFactoryAI extends FactoryAI {
 		}
 		if (!options.length) return [makeOption({ choice: 'default', label: 'default' })];
 
-		if (!active.trapped && this.difficulty >= 2) {
+		const { switching, switchMargin } = this.skill;
+		if (!active.trapped && switching !== 'never') {
 			const switches = this.doublesSwitchOptions(request, ctx, i);
 			const bestMove = Math.max(...options.map(o => o.value));
-			const threshold = this.difficulty === 2 ? 0.2 : -Infinity;
+			const threshold = switching === 'all' ? -Infinity : switchMargin;
 			options.push(...switches.filter(option => option.value > bestMove + threshold));
 		}
 		return options;
@@ -694,8 +695,8 @@ export class DoublesFactoryAI extends FactoryAI {
 				options.push({ k, value });
 			});
 			if (!options.length) return parts.push('pass');
-			const choice = this.difficulty <= 1 ? this.softmax(options, o => o.value) :
-				options.reduce((x, y) => (y.value > x.value ? y : x));
+			const choice = this.skill.bestForcedSwitch ? options.reduce((x, y) => (y.value > x.value ? y : x)) :
+				this.softmax(options, o => o.value);
 			taken.add(choice.k);
 			parts.push(`switch ${choice.k + 1}`);
 		});
@@ -705,8 +706,8 @@ export class DoublesFactoryAI extends FactoryAI {
 
 	private softmax<T>(items: T[], value: (item: T) => number): T {
 		if (items.length === 1) return items[0];
-		if (this.difficulty <= 1 && this.prng.random() < 0.15) return this.prng.sample(items);
-		const temperature = [0.2, 0.2, 0.1, 0.05, 0.025][this.difficulty] ?? 0.1;
+		const { temperature, randomChance } = this.skill;
+		if (randomChance && this.prng.random() < randomChance) return this.prng.sample(items);
 		const best = Math.max(...items.map(value));
 		const weights = items.map(item => Math.exp((value(item) - best) / temperature));
 		let roll = this.prng.random() * weights.reduce((a, b) => a + b, 0);

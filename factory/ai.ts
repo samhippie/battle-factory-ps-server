@@ -124,10 +124,45 @@ function effectID(effect: string) {
 	return toID(effect.replace(/^(move|ability|item): /, ''));
 }
 
+/**
+ * How each AI skill level plays. The battle number picks the level (see `difficultyForBattle` in
+ * sets.ts): rookies in the first round, sharper trainers later, a step up for the 7th battle of
+ * each round, and the Factory Head at the top.
+ */
+export interface AISkill {
+	/** Chance of ignoring the scores and doing something at random */
+	randomChance: number;
+	/** Softmax temperature over option scores: lower picks the best option more reliably */
+	temperature: number;
+	/**
+	 * Which voluntary switches are considered: none; only those better than the best move by
+	 * `switchMargin`; or all of them
+	 */
+	switching: 'never' | 'clear' | 'all';
+	switchMargin: number;
+	/** Whether forced switches (after a faint) pick the best replacement rather than sampling */
+	bestForcedSwitch: boolean;
+}
+
+export const AI_SKILLS: { [level: number]: AISkill } = {
+	1: { randomChance: 0.25, temperature: 0.2, switching: 'never', switchMargin: 0, bestForcedSwitch: false },
+	2: { randomChance: 0.1, temperature: 0.15, switching: 'clear', switchMargin: 0.25, bestForcedSwitch: true },
+	3: { randomChance: 0.03, temperature: 0.1, switching: 'clear', switchMargin: 0.15, bestForcedSwitch: true },
+	4: { randomChance: 0, temperature: 0.06, switching: 'all', switchMargin: 0, bestForcedSwitch: true },
+	5: { randomChance: 0, temperature: 0.04, switching: 'all', switchMargin: 0, bestForcedSwitch: true },
+	6: { randomChance: 0, temperature: 0.02, switching: 'all', switchMargin: 0, bestForcedSwitch: true },
+};
+export const MAX_AI_SKILL = 6;
+
+export function aiSkill(difficulty: number): AISkill {
+	return AI_SKILLS[Math.max(1, Math.min(MAX_AI_SKILL, Math.round(difficulty)))];
+}
+
 export class FactoryAI {
 	readonly side: SideID;
 	readonly foeSide: SideID;
 	readonly difficulty: number;
+	readonly skill: AISkill;
 	readonly prng: PRNG;
 	readonly dex = Dex.forFormat(FORMAT_ID);
 	/** Sets on the opposing team, keyed by nickname */
@@ -149,7 +184,8 @@ export class FactoryAI {
 	constructor(side: SideID, options: { difficulty?: number, foeTeam?: PokemonSet[], seed?: PRNGSeed | null } = {}) {
 		this.side = side;
 		this.foeSide = side === 'p1' ? 'p2' : 'p1';
-		this.difficulty = options.difficulty ?? 2;
+		this.difficulty = options.difficulty ?? 3;
+		this.skill = aiSkill(this.difficulty);
 		this.prng = PRNG.get(options.seed);
 		this.foeSets = new Map((options.foeTeam || []).map(set => [set.name || set.species, set]));
 		this.sides = {
@@ -1377,9 +1413,9 @@ export class FactoryAI {
 
 	protected pick(options: Option[]): Option {
 		if (options.length === 1) return options[0];
-		const temperature = [0.2, 0.2, 0.1, 0.05, 0.025][this.difficulty] ?? 0.1;
+		const { temperature, randomChance } = this.skill;
 		// rookies sometimes just do something random
-		if (this.difficulty <= 1 && this.prng.random() < 0.15) return this.prng.sample(options);
+		if (randomChance && this.prng.random() < randomChance) return this.prng.sample(options);
 		const best = Math.max(...options.map(o => o.value));
 		const weights = options.map(o => Math.exp((o.value - best) / temperature));
 		const total = weights.reduce((a, b) => a + b, 0);
@@ -1413,7 +1449,8 @@ export class FactoryAI {
 			const options = this.switchOptions(request, null, foe, true);
 			if (!options.length) return 'pass';
 			// forced switches are always made sensibly (even rookies don't send in a doomed Pokémon on purpose)
-			const choice = this.difficulty <= 1 ? this.pick(options) : options.reduce((a, b) => (b.value > a.value ? b : a));
+			const choice = this.skill.bestForcedSwitch ?
+				options.reduce((a, b) => (b.value > a.value ? b : a)) : this.pick(options);
 			this.debug(`force switch`, options, choice);
 			return choice.choice;
 		}
@@ -1425,14 +1462,13 @@ export class FactoryAI {
 		this.sides[this.side].active[0] = me.state.name;
 
 		const options = this.moveOptions(request, me, foe);
-		if (!request.active[0].trapped && this.difficulty >= 2) {
+		const { switching, switchMargin } = this.skill;
+		if (!request.active[0].trapped && switching !== 'never') {
 			const switches = this.switchOptions(request, me, foe, false);
 			// mid-level trainers only switch when it's clearly right
-			const threshold = this.difficulty === 2 ? 0.2 : 0;
 			const bestMove = Math.max(...options.map(o => o.value));
 			for (const option of switches) {
-				if (option.value > bestMove + threshold) options.push(option);
-				else if (this.difficulty >= 3) options.push(option);
+				if (switching === 'all' || option.value > bestMove + switchMargin) options.push(option);
 			}
 		}
 		const choice = this.pick(options);

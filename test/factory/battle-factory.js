@@ -32,9 +32,34 @@ describe('Battle Factory', () => {
 			const head = Sets.generateTrainer(21, [], prng);
 			assert(head.isHead);
 			assert.equal(head.tier, 'UU');
-			assert.equal(head.difficulty, 4);
+			assert.equal(head.difficulty, Sets.HEAD_SKILL);
+			assert.equal(head.ivs, 15);
 			assert(Sets.generateTrainer(42, [], prng).isHead);
 			assert(!Sets.generateTrainer(22, [], prng).isHead);
+		});
+
+		it('should scale trainer skill and IVs by round, with a step up for the 7th battle of each round', () => {
+			const prng = new PRNG([1, 2, 3, 4]);
+			assert.deepEqual([1, 6, 7, 8, 14].map(Sets.difficultyForBattle), [1, 1, 2, 2, 3]);
+			assert.deepEqual([1, 6, 7, 8, 14].map(Sets.ivsForBattle), [3, 3, 6, 6, 9]);
+			// the Head at 21 and 42 plays at the top level with IVs from two rounds ahead
+			assert.equal(Sets.difficultyForBattle(21), Sets.HEAD_SKILL);
+			assert.equal(Sets.ivsForBattle(42), 31);
+			// late rounds level off
+			assert.equal(Sets.difficultyForBattle(400), 4);
+			assert.equal(Sets.difficultyForBattle(399), 5);
+			assert.equal(Sets.ivsForBattle(400), 31);
+			const trainer = Sets.generateTrainer(7, [], prng);
+			assert.equal(trainer.difficulty, 2);
+			assert.equal(trainer.ivs, 6);
+		});
+
+		it('should lower trainer IVs in battle without raising deliberate zeros', () => {
+			const set = { species: 'Hatterene', ivs: { hp: 31, atk: 0, def: 31, spa: 31, spd: 31, spe: 0 } };
+			const [capped] = Sets.teamWithIVs([set], 9);
+			assert.deepEqual(capped.ivs, { hp: 9, atk: 0, def: 9, spa: 9, spd: 9, spe: 0 });
+			assert.equal(set.ivs.hp, 31, 'the stored set is unchanged');
+			assert.equal(Sets.teamWithIVs([set], undefined)[0], set);
 		});
 
 		it('should use doubles classes and teams of 3 in doubles', () => {
@@ -228,6 +253,14 @@ describe('Battle Factory', () => {
 			migrated.keepTeam();
 			assert.equal(migrated.run.phase, 'prep');
 			assert(migrated.run.trainer && migrated.run.trainer.name !== old.run.defeated.name);
+
+			// a trainer saved before IVs scaled gets this battle's skill and IVs
+			const unscaled = JSON.parse(JSON.stringify(migrated.save));
+			delete unscaled.run.trainer.ivs;
+			unscaled.run.trainer.difficulty = 4;
+			const rescaled = Factory.loadSave(unscaled).run.trainer;
+			assert.equal(rescaled.ivs, Sets.ivsForBattle(unscaled.run.wins + 1));
+			assert.equal(rescaled.difficulty, Sets.difficultyForBattle(unscaled.run.wins + 1));
 
 			assert.deepEqual(Factory.loadSave('garbage'), Factory.emptySave());
 			assert.deepEqual(Factory.loadSave({ run: { mode: 'nonsense' } }).run, null);

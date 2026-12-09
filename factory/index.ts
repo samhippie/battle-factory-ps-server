@@ -6,5 +6,5 @@
 export * from './sets';
 export * from './run';
 export { FactoryBattleRunner, type FactoryBattleOptions } from './battle-runner';
-export { FactoryAI } from './ai';
+export { FactoryAI, AI_SKILLS, MAX_AI_SKILL, aiSkill, type AISkill } from './ai';
 export { DoublesFactoryAI, createFactoryAI } from './ai-doubles';

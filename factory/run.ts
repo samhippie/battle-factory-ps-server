@@ -20,7 +20,8 @@ import { Dex, toID } from '../sim/dex';
 import { PRNG } from '../sim/prng';
 import {
 	BATTLES_PER_ROUND, FORMAT_ID, HEAD_BATTLES, MODES, RENTAL_COUNT, type FactoryMode, type FactoryTier,
-	type FactoryTrainer, generateTrainer, roundForBattle, sampleSets, tierForRound, tierLabel,
+	type FactoryTrainer, difficultyForBattle, generateTrainer, ivsForBattle, roundForBattle, sampleSets,
+	tierForRound, tierLabel,
 } from './sets';
 
 const dex = Dex.forFormat(FORMAT_ID);
@@ -107,6 +108,12 @@ export function loadSave(data: unknown): FactorySave {
 		// saves from before the next trainer was chosen at the swap: the trainer there is the defeated one
 		const run = save.run;
 		if (run.phase === 'swap' && run.trainer && run.trainer.name === run.defeated?.name) run.trainer = null;
+		// saves from before skill and IVs scaled within a round: bring the waiting trainer up to date
+		if (run.trainer && run.trainer.ivs === undefined) {
+			run.trainer = {
+				...run.trainer, difficulty: difficultyForBattle(run.wins + 1), ivs: ivsForBattle(run.wins + 1),
+			};
+		}
 	}
 	return save;
 }
