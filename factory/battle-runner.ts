@@ -9,8 +9,9 @@
 import { BattleStream, getPlayerStreams } from '../sim/battle-stream';
 import type { PRNGSeed } from '../sim/prng';
 import { Teams } from '../sim/teams';
-import type { FactoryAI } from './ai';
+import { MAX_AI_SKILL, type FactoryAI } from './ai';
 import { createFactoryAI } from './ai-doubles';
+import { lookahead } from './lookahead';
 import { MODES, teamWithIVs, type FactoryMode, type FactoryTrainer } from './sets';
 
 export interface FactoryBattleOptions {
@@ -33,6 +34,11 @@ export interface FactoryBattleOptions {
 
 export class FactoryBattleRunner {
 	readonly ai: FactoryAI;
+	/**
+	 * For trainers who look ahead: the same heuristics from the player's side, to suggest the player's
+	 * likely replies
+	 */
+	readonly playerModel: FactoryAI | null = null;
 	readonly playerName: string;
 	ended = false;
 	private readonly options: FactoryBattleOptions;
@@ -50,6 +56,11 @@ export class FactoryBattleRunner {
 			difficulty: trainer.difficulty, foeTeam: playerTeam,
 		});
 		if (options.debugLog) this.ai.debugLog = options.debugLog;
+		if (this.ai.skill.lookahead) {
+			this.playerModel = createFactoryAI(mode === 'doubles' ? 'doubles' : 'singles', 'p1', {
+				difficulty: MAX_AI_SKILL, foeTeam: trainer.team,
+			});
+		}
 
 		this.stream = new BattleStream();
 		this.streams = getPlayerStreams(this.stream);
@@ -89,7 +100,9 @@ export class FactoryBattleRunner {
 
 	private async readOmniscient() {
 		for await (const chunk of this.streams.omniscient) {
-			this.ai.receiveLog(chunk.split('\n'));
+			const lines = chunk.split('\n');
+			this.ai.receiveLog(lines);
+			this.playerModel?.receiveLog(lines);
 		}
 	}
 
@@ -132,12 +145,34 @@ export class FactoryBattleRunner {
 			if (this.ended || !request || request.wait) return;
 			let choice: string | null = 'default';
 			try {
-				choice = this.ai.chooseForRequest(request);
+				choice = this.lookaheadChoice(request) ?? this.ai.chooseForRequest(request);
 			} catch (err: any) {
 				this.options.onAIError?.(`The trainer AI crashed: ${err?.stack || err}`);
 			}
 			if (choice) void this.streams.p2.write(choice);
 		}, delay);
+	}
+
+	/** The Head's choice from playing out its options (see lookahead.ts), or null to use the heuristic */
+	private lookaheadChoice(request: AnyObject): string | null {
+		const battle = this.stream.battle;
+		if (!this.playerModel || !battle) return null;
+		const ours = this.ai.rankChoices(request);
+		if (!ours) return null;
+		// the player's current request, straight from the battle (never their choice, if they've made one)
+		const theirs = this.playerModel.rankChoices(battle.p1.activeRequest);
+		const result = lookahead(battle, 'p2', ours, theirs, this.ai.prng);
+		if (result && this.ai.debugLog) {
+			const pct = (p: number) => `${Math.round(100 * p)}%`.padStart(4);
+			this.ai.debugLog([
+				`[lookahead p2] turn ${battle.turn}: ${result.playouts} playouts`,
+				...result.ours.map(o => `  ${o.choice === result.choice ? '>' : ' '} ${pct(o.probability)} ` +
+					`${o.value.toFixed(2).padStart(6)} ${o.label} (${o.choice})`),
+				`  player: ${result.theirs.filter(o => o.probability >= 0.05)
+					.map(o => `${pct(o.probability).trim()} ${o.label}`).join(', ')}`,
+			].join('\n'));
+		}
+		return result?.choice ?? null;
 	}
 
 	private end(won: boolean) {

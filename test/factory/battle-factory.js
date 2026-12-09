@@ -273,13 +273,15 @@ describe('Battle Factory', () => {
 			const prng = new PRNG([6, 2, 8, 3]);
 			const tier = mode === 'doubles' ? 'C' : 'RU';
 			const playerTeam = Sets.sampleSets(tier, 3, [], prng);
-			const trainer = Sets.generateTrainer(3, playerTeam.map(s => s.species), prng, mode);
+			const trainer = Sets.generateTrainer(options.battleNumber || 3, playerTeam.map(s => s.species), prng, mode);
+			const debug = [];
 			const playerAI = createFactoryAI(mode, 'p1', { difficulty: 2, foeTeam: trainer.team, seed: [1, 2, 3, 4] });
 			const output = [];
 			const errors = [];
 			return new Promise((resolve, reject) => {
 				const runner = new Factory.FactoryBattleRunner({
 					mode, playerName: trainer.name, playerTeam, trainer, seed: [1, 2, 3, 4], aiDelay: [0, 0],
+					debugLog: message => debug.push(message),
 					onPlayerOutput(chunk) {
 						output.push(chunk);
 						const lines = chunk.split('\n');
@@ -299,7 +301,7 @@ describe('Battle Factory', () => {
 					},
 					onEnd(won) {
 						runner.destroy();
-						resolve({ won, output: output.join('\n'), errors, runner });
+						resolve({ won, output: output.join('\n'), errors, runner, debug });
 					},
 					onAIError: reject,
 				});
@@ -315,6 +317,18 @@ describe('Battle Factory', () => {
 				assert(runner.playerName.endsWith(' (you)'));
 				assert(output.includes(`|gametype|${mode}`));
 				assert(output.includes('|win|'));
+			});
+		}
+
+		for (const mode of ['singles', 'doubles']) {
+			it(`should let the Factory Head look ahead in a ${mode} battle`, async function () {
+				// the lookahead plays out a few hundred turns per choice
+				this.timeout(30000);
+				const { output, errors, runner, debug } = await runBattle(mode, { battleNumber: 21 });
+				assert.deepEqual(errors, []);
+				assert(runner.playerModel, 'the Head has a model of the player');
+				assert(output.includes('|win|'));
+				assert(debug.some(line => line.startsWith('[lookahead p2]')), 'the Head used the lookahead');
 			});
 		}
 
@@ -488,6 +502,61 @@ describe('Battle Factory', () => {
 			assert.deepEqual(errors, []);
 			const garchomp = choices.p2[0].split(',')[0].trim();
 			assert(garchomp.startsWith('move 2'), `Garchomp chose ${garchomp}`);
+		});
+
+		describe('lookahead', () => {
+			let Battle;
+			before(() => {
+				({ Battle } = require('../../dist/sim/battle'));
+			});
+			const ranked = (...choices) => choices.map(choice => ({ choice, value: 0, label: choice }));
+			function startBattle(p1team, p2team) {
+				const battle = new Battle({
+					formatid: Sets.FORMAT_ID, seed: [1, 2, 3, 4],
+					p1: { name: 'Player', team: p1team }, p2: { name: 'Head', team: p2team },
+				});
+				if (battle.requestState === 'teampreview') battle.makeChoices('default', 'default');
+				assert.equal(battle.requestState, 'move');
+				return battle;
+			}
+
+			it('should solve matrix games', () => {
+				const rps = Factory.solveMatrixGame([[0, -1, 1], [1, 0, -1], [-1, 1, 0]], 3000);
+				for (const p of [...rps.rowStrategy, ...rps.colStrategy]) assert(Math.abs(p - 1 / 3) < 0.02, `${p}`);
+				// the second row is better whatever the column player does
+				const dominated = Factory.solveMatrixGame([[1, 0], [2, 1]], 1000);
+				assert(dominated.rowStrategy[1] > 0.99);
+				assert(dominated.colStrategy[1] > 0.99);
+			});
+
+			it('should take a knockout it can see', () => {
+				const battle = startBattle(
+					[set('Gholdengo', ['Shadow Ball', 'Make It Rain'], { ability: 'Good as Gold' })],
+					[set('Arcanine', ['Flare Blitz', 'Wild Charge', 'Howl'], { ability: 'Intimidate', item: 'Choice Band' })]
+				);
+				const result = Factory.lookahead(
+					battle, 'p2', ranked('move 2', 'move 3', 'move 1'), ranked('move 1', 'move 2'), new PRNG([1, 1, 1, 1])
+				);
+				assert.equal(result.choice, 'move 1');
+				assert(result.ours.find(o => o.choice === 'move 1').probability > 0.9);
+			});
+
+			it('should leave the real battle alone and not see the player\'s choice', () => {
+				const battle = startBattle(
+					[set('Gholdengo', ['Shadow Ball', 'Make It Rain'], { ability: 'Good as Gold' })],
+					[set('Arcanine', ['Flare Blitz', 'Wild Charge'], { ability: 'Intimidate' })]
+				);
+				battle.choose('p1', 'move 2');
+				const before = JSON.stringify(battle.toJSON());
+				const result = Factory.lookahead(
+					battle, 'p2', ranked('move 1', 'move 2'), ranked('move 1', 'move 2'), new PRNG([2, 2, 2, 2])
+				);
+				assert(result.playouts > 0);
+				assert.equal(JSON.stringify(battle.toJSON()), before);
+				assert.equal(battle.p1.choice.actions[0].moveid, 'makeitrain');
+				// with the player's choice cleared in the copies, both of the player's moves were considered
+				assert.equal(result.theirs.length, 2);
+			});
 		});
 	});
 });

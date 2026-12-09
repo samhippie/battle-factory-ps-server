@@ -17,7 +17,7 @@
 
 import { toID } from '../sim/dex';
 import {
-	FactoryAI, KO_BONUS, SWITCH_COST, koChance, type Combatant,
+	FactoryAI, KO_BONUS, SWITCH_COST, koChance, type AISkill, type Combatant, type RankedChoice,
 } from './ai';
 
 /** Damage an option does to one opposing Pokémon */
@@ -236,7 +236,9 @@ export class DoublesFactoryAI extends FactoryAI {
 	// Options for one Pokémon
 	// ---------------------------------------------------------------------------------------------
 
-	private slotOptions(request: AnyObject, ctx: TurnContext, i: number): SlotOption[] {
+	private slotOptions(
+		request: AnyObject, ctx: TurnContext, i: number, skill: Pick<AISkill, 'switching' | 'switchMargin'> = this.skill
+	): SlotOption[] {
 		const me = ctx.ours[i];
 		const active = request.active[i];
 		const data = request.side.pokemon[i];
@@ -292,7 +294,7 @@ export class DoublesFactoryAI extends FactoryAI {
 		}
 		if (!options.length) return [makeOption({ choice: 'default', label: 'default' })];
 
-		const { switching, switchMargin } = this.skill;
+		const { switching, switchMargin } = skill;
 		if (!active.trapped && switching !== 'never') {
 			const switches = this.doublesSwitchOptions(request, ctx, i);
 			const bestMove = Math.max(...options.map(o => o.value));
@@ -624,6 +626,30 @@ export class DoublesFactoryAI extends FactoryAI {
 			if (x.redirects && y.kind === 'move' && !y.hits.length && !y.protects && y.base > 0.1) value += 0.1;
 		}
 		return value;
+	}
+
+	/**
+	 * Every option for a move request, as whole-side choices, scored and best first (see
+	 * FactoryAI.rankChoices). Pairs come from the best few options for each slot.
+	 */
+	override rankChoices(request: AnyObject | null): RankedChoice[] | null {
+		if (!request || request.wait || request.teamPreview || request.forceSwitch || !request.active) return null;
+		const ctx = this.buildContext(request);
+		if (!ctx.foes.some(Boolean)) return null;
+		const all = { switching: 'all', switchMargin: 0 } as const;
+		const perSlot: SlotOption[][] = [];
+		for (let i = 0; i < request.active.length; i++) {
+			perSlot.push(this.slotOptions(request, ctx, i, all).sort((x, y) => y.value - x.value).slice(0, 8));
+		}
+		if (perSlot.length === 1) return perSlot[0].map(o => ({ choice: o.choice, value: o.value, label: o.label }));
+		const ranked: RankedChoice[] = [];
+		for (const a of perSlot[0]) {
+			for (const b of perSlot[1]) {
+				const value = this.pairValue(ctx, a, b);
+				if (value !== null) ranked.push({ choice: `${a.choice}, ${b.choice}`, value, label: `${a.label} | ${b.label}` });
+			}
+		}
+		return ranked.sort((x, y) => y.value - x.value);
 	}
 
 	private chooseTurn(request: AnyObject): string {

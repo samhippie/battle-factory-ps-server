@@ -70,6 +70,12 @@ export interface Combatant {
 	isOurs: boolean;
 }
 
+export interface RankedChoice {
+	choice: string;
+	value: number;
+	label: string;
+}
+
 interface Option {
 	choice: string;
 	value: number;
@@ -142,15 +148,27 @@ export interface AISkill {
 	switchMargin: number;
 	/** Whether forced switches (after a faint) pick the best replacement rather than sampling */
 	bestForcedSwitch: boolean;
+	/** Whether to play out the best choices against the player's likely replies (see lookahead.ts) */
+	lookahead: boolean;
 }
 
 export const AI_SKILLS: { [level: number]: AISkill } = {
-	1: { randomChance: 0.25, temperature: 0.2, switching: 'never', switchMargin: 0, bestForcedSwitch: false },
-	2: { randomChance: 0.1, temperature: 0.15, switching: 'clear', switchMargin: 0.25, bestForcedSwitch: true },
-	3: { randomChance: 0.03, temperature: 0.1, switching: 'clear', switchMargin: 0.15, bestForcedSwitch: true },
-	4: { randomChance: 0, temperature: 0.06, switching: 'all', switchMargin: 0, bestForcedSwitch: true },
-	5: { randomChance: 0, temperature: 0.04, switching: 'all', switchMargin: 0, bestForcedSwitch: true },
-	6: { randomChance: 0, temperature: 0.02, switching: 'all', switchMargin: 0, bestForcedSwitch: true },
+	1: {
+		randomChance: 0.25, temperature: 0.2, switching: 'never', switchMargin: 0,
+		bestForcedSwitch: false, lookahead: false,
+	},
+	2: {
+		randomChance: 0.1, temperature: 0.15, switching: 'clear', switchMargin: 0.25,
+		bestForcedSwitch: true, lookahead: false,
+	},
+	3: {
+		randomChance: 0.03, temperature: 0.1, switching: 'clear', switchMargin: 0.15,
+		bestForcedSwitch: true, lookahead: false,
+	},
+	4: { randomChance: 0, temperature: 0.06, switching: 'all', switchMargin: 0, bestForcedSwitch: true, lookahead: false },
+	5: { randomChance: 0, temperature: 0.04, switching: 'all', switchMargin: 0, bestForcedSwitch: true, lookahead: false },
+	// the Factory Head: plays out its options against your likely replies (lookahead.ts)
+	6: { randomChance: 0, temperature: 0.02, switching: 'all', switchMargin: 0, bestForcedSwitch: true, lookahead: true },
 };
 export const MAX_AI_SKILL = 6;
 
@@ -1455,14 +1473,26 @@ export class FactoryAI {
 			return choice.choice;
 		}
 
-		if (!request.active) return 'default';
+		const turn = this.turnOptions(request, this.skill);
+		if (!turn) return 'default';
+		const choice = this.pick(turn.options);
+		this.debug(`turn ${this.turn}: ${turn.label}`, turn.options, choice);
+		return choice.choice;
+	}
+
+	/** The scored options for a move request, with the switches this skill level would consider */
+	protected turnOptions(request: AnyObject, skill: Pick<AISkill, 'switching' | 'switchMargin'>) {
+		if (!request.active) return null;
+		const foeName = this.sides[this.foeSide].active[0];
+		const foeState = foeName ? this.sides[this.foeSide].mons.get(foeName) : null;
+		const foe = foeName && foeState && !foeState.fainted ? this.foeCombatant(foeName) : null;
 		const activeIndex = (request.side.pokemon as AnyObject[]).findIndex(p => p.active);
 		const me = this.ourCombatant(request, Math.max(0, activeIndex));
-		if (!me || !foe) return 'default';
+		if (!me || !foe) return null;
 		this.sides[this.side].active[0] = me.state.name;
 
 		const options = this.moveOptions(request, me, foe);
-		const { switching, switchMargin } = this.skill;
+		const { switching, switchMargin } = skill;
 		if (!request.active[0].trapped && switching !== 'never') {
 			const switches = this.switchOptions(request, me, foe, false);
 			// mid-level trainers only switch when it's clearly right
@@ -1471,9 +1501,20 @@ export class FactoryAI {
 				if (switching === 'all' || option.value > bestMove + switchMargin) options.push(option);
 			}
 		}
-		const choice = this.pick(options);
-		this.debug(`turn ${this.turn}: ${me.species.name} vs ${foe.species.name}`, options, choice);
-		return choice.choice;
+		return { options, label: `${me.species.name} vs ${foe.species.name}` };
+	}
+
+	/**
+	 * Every option for a move request (switches included), scored by this AI's heuristics, best
+	 * first. Null for any other kind of request. The lookahead uses this to pick candidate choices
+	 * for both sides.
+	 */
+	rankChoices(request: AnyObject | null): RankedChoice[] | null {
+		if (!request || request.wait || request.teamPreview || request.forceSwitch || !request.active) return null;
+		const turn = this.turnOptions(request, { switching: 'all', switchMargin: 0 });
+		if (!turn) return null;
+		return turn.options.map(o => ({ choice: o.choice, value: o.value, label: o.label }))
+			.sort((a, b) => b.value - a.value);
 	}
 
 	protected debug(header: string, options: Option[], choice: Option) {
